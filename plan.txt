@@ -1,0 +1,12 @@
+kamloopbot/
+├── src/
+│   ├── scraper.py          # rework: no live download yet — local docs/ registry only (robots.txt blocks live scraping)
+│   ├── parse.py            # near-identical to KelownaBot's — swap fitz→pdftotext in extract_pages()
+│   ├── embed.py            # unchanged (Cohere + ChromaDB)
+│   ├── app.py               # unchanged (FastAPI, SSE streaming, admin routes)
+│   ├── parse_provincial.py # unchanged — same CiviX API, same BC acts
+│   └── admin/               # unchanged
+├── docs/                    # your manually-downloaded KAMPLAN sections + Common Bylaws PDFs go here
+├── data/                    # bylaw_hashes.json, query_log.jsonl, etc. — same shape
+├── frontend/                # copy Kelowna's, re-theme after functionality works
+└── .env
