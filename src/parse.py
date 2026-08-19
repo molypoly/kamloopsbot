@@ -75,6 +75,12 @@ NAV_PATTERNS = [
     r"(?s)This bylaw is placed on the Internet for convenience only.*?electronic version\.",
     # Kamloops consolidation disclaimer, seen on Traffic Bylaw No. 23-30
     r"This is a consolidated bylaw prepared by the City of Kamloops for information only\..*?legislate@kamloops\.ca\.",
+    # "CITY OF KAMLOOPS" letterhead on every consolidated bylaw's title page --
+    # matches looks_like_section()'s ALL-CAPS pattern, so without this it gets
+    # picked up as a bogus "Section: CITY OF KAMLOOPS" on every single bylaw's
+    # first chunk. Anchored to a standalone line so it never strips the phrase
+    # if it legitimately appears mid-sentence in real body text.
+    r"^CITY OF KAMLOOPS$",
 ]
 
 def strip_nav_boilerplate(text: str) -> str:
@@ -98,11 +104,34 @@ def is_toc_page(text: str) -> bool:
     lines = [l.strip() for l in text.splitlines() if l.strip()]
     if not lines:
         return False
-    # Real TOC entries look like "1.7 Land Dedications ....... 6"
+
+    # Path 1: Real TOC entries look like "1.7 Land Dedications ....... 6"
     # Detect the dot-leader pattern directly instead of just counting short lines,
     # since setback/regulation tables also have lots of short lines but no dot leaders.
     dot_leader_lines = sum(1 for l in lines if re.search(r"[.]{4,}\s*\d+\s*$", l))
-    return dot_leader_lines / len(lines) > 0.3
+    if dot_leader_lines / len(lines) > 0.3:
+        return True
+
+    # Path 2: Bare-list index/TOC pages with no dot leaders or page numbers --
+    # just a column of numbers (e.g. "301") followed by a column of ALL-CAPS
+    # labels (e.g. "TRAFFIC CONTROL DEVICES"), which is what Kamloops' Traffic
+    # Bylaw INDEX page collapses into once pdftotext linearizes the two-column
+    # layout. Real bylaw body text is always mostly lowercase prose ("No person
+    # shall..."); an index/label listing is almost entirely bare numbers and
+    # capitalized labels. That contrast is a much more reliable signal here
+    # than trying to match this specific column-splitting artifact.
+    if len(lines) >= 8:
+        letters = [c for c in text if c.isalpha()]
+        lowercase_fraction = (sum(1 for c in letters if c.islower()) / len(letters)) if letters else 0
+        bare_list_lines = sum(
+            1 for l in lines
+            if re.match(r"^\d{1,4}$", l) or re.match(r"^[A-Z][A-Z\s]{2,40}$", l)
+        )
+        bare_list_fraction = bare_list_lines / len(lines)
+        if lowercase_fraction < 0.15 and bare_list_fraction > 0.5:
+            return True
+
+    return False
 
 
 def _run_pdftotext(pdf_path: Path) -> str:
@@ -119,6 +148,48 @@ def _run_pdftotext(pdf_path: Path) -> str:
     return result.stdout
 
 
+def detect_running_headers(raw_pages: list[str], min_page_count: int = 2, min_page_fraction: float = 0.2) -> set[str]:
+    """
+    Find lines that repeat across many pages of the same PDF -- the
+    signature of a running header/footer (e.g. KAMPLAN's per-chapter
+    footer "LAND USE POLICIES" repeated on every Section D page).
+
+    These get misidentified as real section headers by looks_like_section()
+    because they're short ALL-CAPS lines, same as a genuine header --
+    but a genuine header appears once, a running header/footer repeats
+    on most pages of the document. That repetition is what we detect
+    here, rather than hardcoding specific wording per KAMPLAN chapter.
+
+    A line qualifies as a running header if it appears on at least
+    min_page_count pages AND at least min_page_fraction of all pages
+    -- both thresholds guard against short documents (e.g. a 2-page
+    PDF) where a genuine section header might legitimately repeat once
+    or twice (e.g. re-stated at the top of a continued sub-section).
+    """
+    if len(raw_pages) < min_page_count:
+        return set()  # too short a document for repetition to be meaningful
+
+    from collections import Counter
+    line_page_counts = Counter()
+
+    for raw_text in raw_pages:
+        text = clean_text(raw_text)
+        # Only look at candidate lines -- same shape looks_like_section()
+        # would treat as an ALL-CAPS header -- since that's the failure
+        # mode we're guarding against. No need to touch numbered/PART
+        # style headers; those aren't the ones getting false-triggered.
+        seen_on_this_page = set()
+        for line in text.splitlines():
+            stripped = line.strip()
+            if re.match(r"^[A-Z][A-Z\s]{4,40}$", stripped) and len(stripped.split()) >= 2:
+                seen_on_this_page.add(stripped)
+        for line in seen_on_this_page:
+            line_page_counts[line] += 1
+
+    threshold = max(min_page_count, int(len(raw_pages) * min_page_fraction))
+    return {line for line, count in line_page_counts.items() if count >= threshold}
+
+
 def extract_pages(pdf_path: Path) -> list[dict]:
     """
     Extract text from each page of a PDF via pdftotext.
@@ -132,6 +203,10 @@ def extract_pages(pdf_path: Path) -> list[dict]:
     if raw_pages and raw_pages[-1].strip() == "":
         raw_pages = raw_pages[:-1]
 
+    running_headers = detect_running_headers(raw_pages)
+    if running_headers:
+        print(f"  Detected running header(s)/footer(s), stripping: {sorted(running_headers)}")
+
     pages = []
     current_section = "preamble"
 
@@ -141,6 +216,15 @@ def extract_pages(pdf_path: Path) -> list[dict]:
             print(f"  Skipping TOC page {page_num}")
             continue
         text = strip_nav_boilerplate(text)  # remove repeating nav bars before chunking
+
+        # Strip detected running headers/footers -- same idea as
+        # strip_nav_boilerplate() above, but for patterns we found by
+        # scanning this specific document rather than a hardcoded list.
+        if running_headers:
+            text = "\n".join(
+                line for line in text.splitlines()
+                if line.strip() not in running_headers
+            )
 
         if not text:
             continue
@@ -161,6 +245,29 @@ def extract_pages(pdf_path: Path) -> list[dict]:
 
 # ── Section Splitting ─────────────────────────────────────────────────────────
 
+def extract_header_label(line: str, max_header_words: int = 8) -> tuple[str, str]:
+    """
+    Given a line that looks_like_section() matched, split it into a short
+    header label and any leftover body text that shouldn't be swallowed
+    into the label.
+
+    Numbered clauses (e.g. "13.43") sometimes start a full sentence on the
+    same line as their number -- looks_like_section() correctly identifies
+    these as new sections, but naively using the whole line as the header
+    produces citations like "13.43 Where required, additional inspections
+    may be required in the following cases:" instead of just "13.43". Only
+    truncate for the numbered-clause pattern -- ALL CAPS / PART / Schedule
+    headers are genuinely short titles already and should stay intact.
+    """
+    if re.match(r"^\d+(\.\d+)+", line):
+        words = line.split()
+        if len(words) > max_header_words:
+            number = re.match(r"^(\d+(\.\d+)+)", line).group(1)
+            rest = line[len(number):].strip()
+            return number, rest
+    return line, ""
+
+
 def split_into_sections(pages: list[dict]) -> list[dict]:
     """Group pages into logical sections based on header detection."""
     sections = []
@@ -180,8 +287,9 @@ def split_into_sections(pages: list[dict]) -> list[dict]:
                     "text": " ".join(current_section_lines),
                     "page_num": current_page,
                 })
-                current_header = line.strip()
-                current_section_lines = []
+                header_label, leftover = extract_header_label(line.strip())
+                current_header = header_label
+                current_section_lines = [leftover] if leftover else []
                 current_page = page["page_num"]
             else:
                 if line.strip():

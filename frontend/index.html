@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    (function() {
+      if (localStorage.getItem('kamloopsbot-theme') === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <title>KamloopsBot — City Bylaw Assistant</title>
+  <meta name="description" content="Ask KamloopsBot anything about City of Kamloops bylaws and BC provincial law — instant, cited answers on zoning, tenancy, traffic, and more.">
+  <link rel="canonical" href="https://kamloopsbot.digitizeokanagan.com">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kamloopsbot.digitizeokanagan.com">
+  <meta property="og:title" content="KamloopsBot — Kamloops Bylaw & BC Law Assistant">
+  <meta property="og:description" content="Instant, cited answers on Kamloops bylaws and BC provincial law. Free to try.">
+  <meta property="og:image" content="https://kamloopsbot.digitizeokanagan.com/assets/social-preview.png">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="KamloopsBot — Kamloops Bylaw & BC Law Assistant">
+  <meta name="twitter:description" content="Instant, cited answers on Kamloops bylaws and BC provincial law. Free to try.">
+  <meta name="twitter:image" content="https://kamloopsbot.digitizeokanagan.com/assets/social-preview.png">
+
+  <meta name="theme-color" content="#b8862e">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "KamloopsBot",
+    "url": "https://kamloopsbot.digitizeokanagan.com",
+    "description": "An AI assistant answering questions about City of Kamloops bylaws and BC provincial law.",
+    "applicationCategory": "Legal Reference Tool",
+    "isAccessibleForFree": true,
+    "creator": {
+      "@type": "Organization",
+      "name": "Digitize Okanagan",
+      "url": "https://digitizeokanagan.com"
+    }
+  }
+  </script>
+  <link rel="icon" href="/assets/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      /* Brand accents — constant across both themes */
+      --gold: #b8862e;
+      --gold-light:#d4a54f;
+      --gold-rgb: 184, 134, 46;
+      --river:       #3d7a94;
+      --river-light: #5a9ab5;
+      --river-rgb: 61, 122, 148;
+      --on-accent:  #f5f2ee; /* text/icons sitting on a solid terracotta/sage fill */
+
+      --font-display: 'Syne', sans-serif;
+      --font-mono:    'DM Mono', monospace;
+      --radius: 8px;
+
+      /* Dark theme (default) */
+      --bg:    #0a0a0a;
+      --bg-2:  #111111;
+      --bg-3:  #181818;
+      --text:  #f5f2ee;
+      --muted:     rgba(245, 242, 238, 0.65);
+      --muted-dim: rgba(245, 242, 238, 0.42);
+      --border:     rgba(255, 255, 255, 0.08);
+      --border-mid: rgba(255, 255, 255, 0.14);
+      --river-text: var(--river-light);
+      --gold-text: var(--gold-light);
+    }
+
+    [data-theme="light"] {
+      --bg:    #faf6f0;
+      --bg-2:  #f2ece1;
+      --bg-3:  #eae2d3;
+      --text:  #1a1612;
+      --muted:     rgba(26, 22, 18, 0.62);
+      --muted-dim: rgba(26, 22, 18, 0.4);
+      --border:     rgba(26, 22, 18, 0.1);
+      --border-mid: rgba(26, 22, 18, 0.16);
+      --river-text: #2f5f74;
+      --gold-text: #8a641f;
+    }
+
+    html { scroll-behavior: smooth; font-size: 16px; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-weight: 300;
+      cursor: none;
+      overflow-x: hidden;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    ::selection { background: var(--gold); color: var(--on-accent); }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 2px; }
+
+    a, button { cursor: none; }
+    input, textarea { cursor: text; }
+
+    button:focus-visible, .suggestion:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 768px) {
+      #cursor, #cursor-follower { display: none; }
+      body { cursor: auto; }
+      a, button { cursor: pointer; }
+    }
+
+    .shell {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header {
+      padding: 36px 0 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      gap: 18px;
+    }
+
+    .logo-mark {
+      width: 44px;
+      height: 44px;
+      background: var(--gold);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo-mark svg { width: 22px; height: 22px; fill: var(--on-accent);  }
+
+    .header-do-icon {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+    }
+
+    .header-text h1 {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.7rem;
+      line-height: 1;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .header-text p {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 6px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+      align-self: center;
+    }
+
+    .icon-btn {
+      background: none;
+      border: 1px solid var(--border-mid);
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      cursor: none;
+      flex-shrink: 0;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:hover { color: var(--text); }
+    .icon-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+    .icon-btn .icon-moon { display: none; }
+    [data-theme="light"] .icon-btn .icon-sun { display: none; }
+    [data-theme="light"] .icon-btn .icon-moon { display: block; }
+
+    .theme-toggle:hover { color: var(--text); }
+    .theme-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+    .theme-toggle .icon-moon { display: none; }
+    [data-theme="light"] .theme-toggle .icon-sun { display: none; }
+    [data-theme="light"] .theme-toggle .icon-moon { display: block; }
+
+    .sources-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 40;
+    }
+    .sources-overlay.open { opacity: 1; pointer-events: auto; }
+
+    .sources-panel {
+      position: fixed;
+      top: 0; right: 0;
+      height: 100%;
+      width: min(340px, 88vw);
+      background: var(--bg-2);
+      border-left: 1px solid var(--border);
+      transform: translateX(100%);
+      transition: transform 0.25s ease;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+    }
+    .sources-panel.open { transform: translateX(0); }
+
+    .sources-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sources-panel-header h3 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text);
+    }
+    .panel-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1rem;
+      cursor: none;
+      padding: 4px 8px;
+    }
+    .panel-close:hover { color: var(--text); }
+
+    .sources-panel-logo {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-3);
+    }
+    .sources-panel-logo img { height: 58px; width: auto; flex-shrink: 0; }
+    .sources-panel-logo span {
+      font-size: 0.72rem;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
+    .sources-panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px 24px;
+    }
+
+    .source-group + .source-group { margin-top: 22px; }
+    .source-group-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted-dim);
+      margin-bottom: 10px;
+    }
+    .source-group-label.provincial { color: var(--river-text); }
+    .source-group-label.municipal { color: var(--gold-text); }
+
+    .source-item {
+      display: block;
+      padding: 8px 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 1px solid var(--border);
+      transition: color 0.15s;
+    }
+    .source-item:hover { color: var(--gold-text); }
+    .source-item:last-child { border-bottom: none; }
+
+    .sources-loading { font-size: 0.8rem; color: var(--muted-dim); }
+
+    .chat {
+      padding: 28px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .welcome {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .welcome h2 {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 1.05rem;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    .welcome p {
+      font-size: 0.85rem;
+      line-height: 1.75;
+      color: var(--muted);
+    }
+
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .suggestion {
+      background: var(--bg-3);
+      border: 1px solid var(--border-mid);
+      border-radius: 100px;
+      padding: 7px 14px;
+      font-size: 0.78rem;
+      color: var(--text);
+      cursor: none;
+      transition: all 0.15s;
+      font-family: var(--font-mono);
+    }
+
+    .suggestion:hover {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--on-accent);
+    }
+
+    .message {
+      display: flex;
+      gap: 12px;
+      animation: fadeUp 0.3s ease both;
+    }
+
+    .message.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      font-family: var(--font-display);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .message.user .avatar { background: var(--text); color: var(--bg); }
+    .message.bot .avatar  { background: var(--gold); color: var(--on-accent); }
+
+    .bubble {
+      max-width: 85%;
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      font-size: 0.88rem;
+      line-height: 1.8;
+    }
+
+    .message.user .bubble {
+      background: var(--bg-3);
+      border: 1px solid var(--border-mid);
+      color: var(--text);
+      border-bottom-right-radius: 2px;
+    }
+
+    .message.bot .bubble {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-bottom-left-radius: 2px;
+    }
+
+    .bubble p + p { margin-top: 10px; }
+
+    .bubble a {
+      color: var(--gold-text);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .status-log {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .status-line {
+      font-size: 0.72rem;
+      color: var(--muted);
+      animation: fadeUp 0.2s ease both;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .status-line::before {
+      content: '';
+      display: inline-block;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--river);
+      flex-shrink: 0;
+    }
+
+    .status-line.done { color: var(--muted-dim); }
+
+    .status-line.is-provincial::before { background: var(--river-text); }
+    .status-line.is-provincial .src-tag {
+      font-size: 0.62rem;
+      letter-spacing: 0.04em;
+      color: var(--river-text);
+      border: 1px solid rgba(var(--river-rgb), 0.35);
+      border-radius: 3px;
+      padding: 1px 5px;
+      margin-left: 4px;
+      text-transform: uppercase;
+    }
+
+    .status-line.is-municipal .src-tag {
+      font-size: 0.62rem;
+      letter-spacing: 0.04em;
+      color: var(--gold-text);
+      border: 1px solid rgba(var(--gold-rgb), 0.35);
+      border-radius: 3px;
+      padding: 1px 5px;
+      margin-left: 4px;
+      text-transform: uppercase;
+    }
+
+    .status-toggle {
+      background: none;
+      border: none;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      cursor: none;
+      padding: 2px 0;
+      text-align: left;
+      transition: color 0.15s;
+      margin-bottom: 4px;
+    }
+
+    .status-toggle:hover { color: var(--text); }
+
+    #cursor {
+      position: fixed;
+      top: 0; left: 0;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+    }
+
+    #cursor-follower {
+      position: fixed;
+      top: 0; left: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--gold);
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s ease-out, width 0.15s, height 0.15s, opacity 0.15s;
+      opacity: 0.6;
+    }
+
+    #cursor-follower.hovering {
+      width: 40px;
+      height: 40px;
+      opacity: 0.9;
+      background: rgba(var(--gold-rgb), 0.08);
+    }
+
+    .typing-cursor {
+      display: inline-block;
+      animation: blink 0.8s step-end infinite;
+      color: var(--gold);
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    .confidence-warn {
+      background: var(--bg-3);
+      border: 1px solid rgba(var(--river-rgb), 0.3);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 0.78rem;
+      color: var(--river-text);
+      margin-top: 8px;
+    }
+
+    footer {
+      padding: 16px 0 20px;
+      border-top: 1px solid var(--border);
+      position: sticky;
+      bottom: 0;
+      background: var(--bg);
+    }
+
+    .footer-notes {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .disclaimer {
+      font-size: 0.7rem;
+      color: var(--muted-dim);
+      letter-spacing: 0.02em;
+    }
+
+    .privacy-note {
+      font-size: 0.7rem;
+      color: var(--river-text);
+      opacity: 0.9;
+    }
+
+    .footer-divider {
+      color: var(--muted-dim);
+      opacity: 0.4;
+      font-size: 0.6rem;
+    }
+
+    .credit-badge {
+      font-size: 0.7rem;
+      color: var(--muted-dim);
+    }
+
+    .credit-badge a {
+      color: var(--gold-text);
+      text-decoration: none;
+      font-weight: 500;
+      border-bottom: 1px solid rgba(var(--gold-rgb), 0.4);
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .credit-badge a:hover {
+      color: var(--gold-light);
+      border-color: var(--gold-light);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      background: var(--bg-3);
+      border: 1px solid var(--border-mid);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 300;
+      color: var(--text);
+      resize: none;
+      min-height: 48px;
+      max-height: 140px;
+      line-height: 1.5;
+      transition: border-color 0.15s;
+      outline: none;
+    }
+
+    textarea:focus { border-color: var(--gold); }
+    textarea::placeholder { color: var(--muted-dim); }
+
+    button#send {
+      background: var(--gold);
+      color: var(--on-accent);
+      border: none;
+      border-radius: var(--radius);
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button#send:hover { background: var(--gold-light); }
+    button#send:active { transform: scale(0.95); }
+    button#send:disabled { background: var(--bg-3); border: 1px solid var(--border-mid); cursor: none; }
+    button#send svg { width: 18px; height: 18px; fill: currentColor; }
+
+    .disclaimer {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--muted-dim);
+      margin-top: 10px;
+      letter-spacing: 0.03em;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 500px) {
+      .header-text h1 { font-size: 1.35rem; }
+      .bubble { max-width: 92%; }
+    }
+
+    @media (max-width: 910px) {
+      .do-badge { display: none !important; }
+      .logo-mark { background: none; box-shadow: none; }
+      .logo-mark .mountain-icon { display: none; }
+      .header-do-icon { display: block; }
+    }
+
+    .do-badge {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      opacity: 0.9;
+      transition: opacity 0.15s, transform 0.15s;
+      cursor: none;
+    }
+
+    .do-badge:hover {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+
+    .do-badge img {
+      width: 52px;
+      height: 52px;
+      display: block;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    }
+
+    #hero-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-follower"></div>
+
+<a class="do-badge" href="https://digitizeokanagan.com" target="_blank" rel="noopener" title="Built by Digitize Okanagan">
+  <img src="/assets/do-logo.png" alt="Digitize Okanagan">
+</a>
+<canvas id="hero-canvas"></canvas>
+<div class="shell">
+
+  <header>
+    <div class="logo-mark">
+      <svg class="mountain-icon" viewBox="0 0 24 24">
+        <path d="M1 17L7 5L13 17H1Z M10 17L16 8L22 17H10Z"/>
+        <path d="M1 20c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0 4 1.5 6 0" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+      <img class="header-do-icon" src="/assets/do-logo.png" alt="Digitize Okanagan">
+    </div>
+    <div class="header-text">
+      <h1>KamloopsBot</h1>
+      <p>City &amp; Provincial Bylaw Assistant — Unofficial</p>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="toggleSourcesPanel(true)" title="Browse indexed sources" aria-label="Browse indexed sources">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/></svg>
+      </button>
+      <button class="icon-btn theme-toggle" onclick="toggleTheme()" title="Toggle light/dark" aria-label="Toggle light and dark theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" stroke-linecap="round"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="chat" id="chat">
+    <div class="welcome">
+      <h2>Ask me about Kamloops bylaws &amp; BC law</h2>
+      <p>I can help with zoning, short-term rentals, noise bylaws, parking, tenancy, and traffic rules — pulling directly from the City's bylaws and relevant BC provincial law.</p>
+      <div class="suggestions">
+        <button class="suggestion" onclick="fillQuestion(this)">Can I run an Airbnb from my home?</button>
+        <button class="suggestion" onclick="fillQuestion(this)">What are the noise rules?</button>
+        <button class="suggestion" onclick="fillQuestion(this)">How much notice for a rent increase?</button>
+        <button class="suggestion" onclick="fillQuestion(this)">Can I keep chickens in my backyard?</button>
+        <button class="suggestion" onclick="fillQuestion(this)">What zone is 7 Victoria Street West?</button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="input-row">
+      <textarea
+        id="input"
+        placeholder="Ask a bylaw question…"
+        rows="1"
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button id="send" onclick="sendQuestion()" title="Send">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+    <div class="footer-notes">
+      <span class="disclaimer">Not legal advice — confirm with City staff, 250-828-3311.</span>
+      <span class="footer-divider">•</span>
+      <span class="credit-badge">Built by <a href="https://digitizeokanagan.com" target="_blank" rel="noopener">Digitize Okanagan</a></span>
+      <span class="footer-divider">•</span>
+      <span class="privacy-note">🔒 Addresses automatically redacted before logging</span>
+    </div>
+  </footer>
+
+</div>
+
+<div class="sources-overlay" id="sourcesOverlay" onclick="toggleSourcesPanel(false)"></div>
+<aside class="sources-panel" id="sourcesPanel" aria-hidden="true">
+  <div class="sources-panel-header">
+    <h3>Indexed Sources</h3>
+    <button class="panel-close" onclick="toggleSourcesPanel(false)" aria-label="Close">✕</button>
+  </div>
+  <div class="sources-panel-logo">
+    <img src="/assets/kamloops-logo-home.png" alt="City of Kamloops">
+    <span>Bylaw text sourced directly from the City of Kamloops. This tool is independent and unofficial.</span>
+  </div>
+  <div class="sources-panel-body" id="sourcesBody">
+    <p class="sources-loading">Loading…</p>
+  </div>
+</aside>
+
+<script>
+  function getOrCreateSessionId() {
+    let id = localStorage.getItem('kamloopsbot-session-id');
+    if (!id) {
+      id = Math.random().toString(36).slice(2);
+      localStorage.setItem('kamloopsbot-session-id', id);
+    }
+    return id;
+  }
+  const sessionId = getOrCreateSessionId();
+  let busy = false;
+
+  // Known provincial sources — used only to badge the "how I found this"
+  // status lines client-side; purely cosmetic, no backend changes needed.
+  const PROVINCIAL_NAMES = [
+    'Motor Vehicle Act', 'Residential Tenancy Act', 'Strata Property Act',
+    'Manufactured Home Park Tenancy Act'
+  ];
+
+  function isProvincialSource(text) {
+    return PROVINCIAL_NAMES.some(name => text.includes(name));
+  }
+
+  /* ── Custom cursor ── */
+  (function initCursor() {
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+
+    const dot = document.getElementById('cursor');
+    const follower = document.getElementById('cursor-follower');
+
+    window.addEventListener('mousemove', (e) => {
+      dot.style.left = e.clientX + 'px';
+      dot.style.top = e.clientY + 'px';
+      follower.style.left = e.clientX + 'px';
+      follower.style.top = e.clientY + 'px';
+    });
+
+    document.addEventListener('mouseover', (e) => {
+      if (e.target.closest('a, button')) follower.classList.add('hovering');
+    });
+    document.addEventListener('mouseout', (e) => {
+      if (e.target.closest('a, button')) follower.classList.remove('hovering');
+    });
+  })();
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendQuestion();
+    }
+  }
+
+  function setTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('kamloopsbot-theme', theme);
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    setTheme(current === 'light' ? 'dark' : 'light');
+  }
+
+  function fillQuestion(btn) {
+    const input = document.getElementById('input');
+    input.value = btn.textContent;
+    autoResize(input);
+    input.focus();
+  }
+
+  function scrollToBottom() {
+    const chat = document.getElementById('chat');
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function appendMessage(role, text) {
+    const chat = document.getElementById('chat');
+    const msg = document.createElement('div');
+    msg.className = `message ${role}`;
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.textContent = role === 'user' ? 'You' : 'KB';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.innerHTML = formatText(text);
+
+    msg.appendChild(avatar);
+    msg.appendChild(bubble);
+    chat.appendChild(msg);
+    scrollToBottom();
+  }
+
+  function formatText(text) {
+    let html = text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    const warnMatch = html.match(/([\s\S]*?)(\n\n⚠️[\s\S]*)$/);
+    let main = html, warn = '';
+    if (warnMatch) {
+      main = warnMatch[1];
+      warn = warnMatch[2].replace(/\n\n⚠️\s*/, '');
+    }
+
+    main = main
+      .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+      .replace(/\n\n/g, '</p><p>')
+      .replace(/\n/g, '<br>');
+
+    let result = `<p>${main}</p>`;
+    if (warn) result += `<div class="confidence-warn">⚠️ ${warn}</div>`;
+    return result;
+  }
+
+  function formatStreamText(text) {
+    return '<p>' + text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\n\n/g, '</p><p>')
+      .replace(/\n/g, '<br>') + '</p>';
+  }
+
+  async function sendQuestion() {
+    if (busy) return;
+    const input = document.getElementById('input');
+    const question = input.value.trim();
+    if (!question) return;
+
+    input.value = '';
+    input.style.height = 'auto';
+    document.getElementById('send').disabled = true;
+    busy = true;
+
+    appendMessage('user', question);
+
+    const chat = document.getElementById('chat');
+    const msg = document.createElement('div');
+    msg.className = 'message bot';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.textContent = 'KB';
+
+    const msgBody = document.createElement('div');
+    msgBody.style.maxWidth = '85%';
+    msgBody.style.display = 'flex';
+    msgBody.style.flexDirection = 'column';
+    msgBody.style.gap = '4px';
+
+    const statusLog = document.createElement('div');
+    statusLog.className = 'status-log';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.style.display = 'none';
+
+    msgBody.appendChild(statusLog);
+    msgBody.appendChild(bubble);
+    msg.appendChild(avatar);
+    msg.appendChild(msgBody);
+    chat.appendChild(msg);
+    scrollToBottom();
+
+    let fullText = '';
+    let answerStarted = false;
+
+    function addStatus(text) {
+      statusLog.querySelectorAll('.status-line:not(.done)').forEach(el => el.classList.add('done'));
+      const line = document.createElement('div');
+
+      const provincial = isProvincialSource(text);
+      line.className = 'status-line' + (provincial ? ' is-provincial' : ' is-municipal');
+
+      const label = document.createElement('span');
+      label.textContent = text;
+      line.appendChild(label);
+
+      // Only tag lines that look like a source citation (contain a page/section marker)
+      if (/—\s*(Page|§)/.test(text)) {
+        const tag = document.createElement('span');
+        tag.className = 'src-tag';
+        tag.textContent = provincial ? 'Provincial' : 'Municipal';
+        line.appendChild(tag);
+      }
+
+      statusLog.appendChild(line);
+      scrollToBottom();
+    }
+
+    try {
+      const res = await fetch('/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question, session_id: sessionId })
+      });
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          let data;
+          try { data = JSON.parse(line.slice(6)); } catch { continue; }
+
+          if (data.status) {
+            addStatus(data.status);
+
+          } else if (!data.done) {
+            if (!answerStarted) {
+              answerStarted = true;
+              statusLog.querySelectorAll('.status-line').forEach(el => el.classList.add('done'));
+              bubble.style.display = '';
+            }
+            fullText += data.token;
+            bubble.innerHTML = formatStreamText(fullText) + '<span class="typing-cursor">▋</span>';
+            scrollToBottom();
+
+          } else {
+            const final = data.answer + (data.note || '');
+            bubble.style.display = '';
+            bubble.innerHTML = formatText(final);
+            statusLog.querySelectorAll('.status-line').forEach(el => el.classList.add('done'));
+            const toggle = document.createElement('button');
+            toggle.className = 'status-toggle';
+            toggle.textContent = '▸ How I found this';
+            toggle.onclick = () => {
+              const expanded = statusLog.style.display !== 'none';
+              statusLog.style.display = expanded ? 'none' : 'flex';
+              toggle.textContent = expanded ? '▸ How I found this' : '▾ How I found this';
+            };
+            msgBody.insertBefore(toggle, statusLog);
+            statusLog.style.display = 'none';
+            scrollToBottom();
+          }
+        }
+      }
+
+    } catch (err) {
+      bubble.style.display = '';
+      bubble.innerHTML = '<p>Could not reach the server. Please try again.</p>';
+    }
+
+    document.getElementById('send').disabled = false;
+    busy = false;
+  }
+
+  let sourcesLoaded = false;
+
+  function toggleSourcesPanel(open) {
+    const panel = document.getElementById('sourcesPanel');
+    const overlay = document.getElementById('sourcesOverlay');
+    panel.classList.toggle('open', open);
+    overlay.classList.toggle('open', open);
+    panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+    if (open && !sourcesLoaded) loadSources();
+  }
+
+  async function loadSources() {
+    const body = document.getElementById('sourcesBody');
+    try {
+      const res = await fetch('/sources');
+      const data = await res.json();
+      sourcesLoaded = true;
+
+      function renderGroup(label, items, cls) {
+        if (!items.length) return '';
+        const links = items.map(i =>
+          `<a class="source-item" href="${i.url}" target="_blank" rel="noopener">${i.name}</a>`
+        ).join('');
+        return `<div class="source-group"><div class="source-group-label ${cls}">${label}</div>${links}</div>`;
+      }
+
+      body.innerHTML =
+        renderGroup('Municipal Bylaws', data.municipal, 'municipal') +
+        renderGroup('Provincial Acts', data.acts, 'provincial') +
+        renderGroup('Provincial Regulations', data.regulations, 'provincial');
+
+    } catch (err) {
+      body.innerHTML = '<p class="sources-loading">Could not load sources.</p>';
+    }
+  }
+  
+  function initParticles() {
+      const canvas = document.getElementById('hero-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let W, H, particles = [], mouse = { x: -1000, y: -1000 };
+
+      function resizeCanvas() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+      class Particle {
+        constructor() { this.reset(); }
+        reset() {
+          this.x = Math.random() * W;
+          this.y = Math.random() * H;
+          this.vx = (Math.random() - 0.5) * 0.3;
+          this.vy = -(Math.random() * 0.4 + 0.15);
+          this.size = Math.random() * 2.5 + 0.8;
+          this.alpha = Math.random() * 0.7 + 0.3;
+          this.color = Math.random() > 0.6 ? '#e0a83d' : '#3d7a94';
+          this.life = 0;
+          this.maxLife = Math.random() * 300 + 200;
+        }
+        update() {
+          const dx = this.x - mouse.x, dy = this.y - mouse.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 120) {
+            const force = (120 - dist) / 120;
+            this.vx += (dx / dist) * force * 0.04;
+            this.vy += (dy / dist) * force * 0.04;
+          }
+          this.vx *= 0.98;
+          this.vy *= 0.98;
+          this.x += this.vx;
+          this.y += this.vy;
+          this.life++;
+          if (this.life > this.maxLife || this.y < -10) this.reset();
+        }
+        draw() {
+          const lifeRatio = this.life / this.maxLife;
+          const a = this.alpha * (lifeRatio < 0.1 ? lifeRatio * 10 : lifeRatio > 0.85 ? (1 - lifeRatio) / 0.15 : 1);
+          ctx.globalAlpha = a;
+          ctx.fillStyle = this.color;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      const count = window.innerWidth < 768 ? 80 : 280;
+      for (let i = 0; i < count; i++) particles.push(new Particle());
+
+      function drawConnections() {
+        ctx.globalAlpha = 1;
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const p1 = particles[i], p2 = particles[j];
+            const dx = p1.x - p2.x, dy = p1.y - p2.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 90) {
+              ctx.globalAlpha = (1 - dist / 111) * 0.45;
+              ctx.strokeStyle = '#b8862e';
+              ctx.lineWidth = 0.5;
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      function renderParticles() {
+        ctx.clearRect(0, 0, W, H);
+        drawConnections();
+        particles.forEach(p => { p.update(); p.draw(); });
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(renderParticles);
+      }
+      renderParticles();
+    }
+
+    initParticles();
+</script>
+</body>
+</html>

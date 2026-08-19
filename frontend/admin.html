@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>KamloopsBot Admin</title>
+<link rel="icon" href="/assets/favicon.ico" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0a;
+    color: #f5f2ee;
+    font-family: 'DM Mono', monospace;
+    padding: 40px;
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    margin-bottom: 32px;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    max-width: 800px;
+  }
+  .stat-card {
+    background: #111111;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 24px;
+  }
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 2.2rem;
+    color: #c4622d;
+  }
+  .stat-label {
+    font-size: 0.8rem;
+    color: rgba(245,242,238,0.6);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 6px;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 32px 0 24px;
+  }
+  .filters input {
+    background: #111111;
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #f5f2ee;
+    font-family: 'DM Mono', monospace;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+  }
+  .filters button {
+    background: #c4622d;
+    color: #f5f2ee;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    cursor: pointer;
+  }
+  .summary-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    max-width: 900px;
+    margin-bottom: 32px;
+  }
+  .summary-box {
+    background: #111111;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 20px;
+  }
+  .summary-box h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+    color: rgba(245,242,238,0.7);
+  }
+  .bar-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .log-entry {
+    background: #111111;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 10px;
+  }
+  .log-entry .meta {
+    display: flex;
+    gap: 16px;
+    font-size: 0.72rem;
+    color: rgba(245,242,238,0.5);
+    margin-bottom: 8px;
+  }
+  .log-entry .confidence-low { color: #d97b46; }
+  .log-entry .question {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .log-entry .answer-preview {
+    font-size: 0.82rem;
+    color: rgba(245,242,238,0.75);
+    line-height: 1.5;
+  }
+  .health-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      font-size: 0.8rem;
+      color: rgba(245,242,238,0.7);
+    }
+    .health-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #666;
+    }
+    .health-dot.up { background: #7a9e7e; box-shadow: 0 0 6px rgba(122,158,126,0.6); }
+    .health-dot.down { background: #d97b46; box-shadow: 0 0 6px rgba(217,123,70,0.6); }
+    .admin-controls {
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .action-btn {
+      background: #c4622d;
+      color: #f5f2ee;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .action-btn:hover { opacity: 0.9; }
+    .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+</style>
+</head>
+<body>
+  <h1>KamloopsBot Admin</h1>
+  <div id="healthStatus" class="health-badge">
+    <span class="health-dot"></span>
+    <span class="health-text">Checking...</span>
+  </div>
+  <div class="stats-grid" id="stats">
+    <p>Loading...</p>
+  </div>
+
+  <div class="admin-controls">
+    <a href="/" class="action-btn" style="text-decoration:none; display:inline-block;">← Back to KamloopsBot</a>
+    <button class="action-btn" onclick="restartService()">Restart Service</button>
+    <span id="restartStatus"></span>
+  </div>
+
+  <div class="summary-box" style="max-width:900px; margin-bottom:32px;">
+    <h3>Maintenance Actions</h3>
+    <div style="display:flex; gap:12px; margin-bottom:12px;">
+      <button class="action-btn" onclick="runJob('update')">Check for Bylaw Updates</button>
+      <button class="action-btn" onclick="runJob('backfill')">Backfill New Documents</button>
+    </div>
+    <div id="jobStatus" style="font-size:0.8rem; opacity:0.7;"></div>
+    <pre id="jobLog" style="font-size:0.72rem; opacity:0.6; white-space:pre-wrap; max-height:200px; overflow-y:auto; margin-top:8px;"></pre>
+  </div>
+
+  <div class="summary-box" style="max-width:900px; margin-bottom:32px;">
+    <h3>Test a Question</h3>
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <input type="text" id="testQuestionInput" placeholder="Ask a bylaw question..." style="flex:1; background:#111111; border:1px solid rgba(255,255,255,0.12); color:#f5f2ee; font-family:'DM Mono',monospace; padding:8px 12px; border-radius:6px; font-size:0.85rem;">
+      <button class="action-btn" onclick="runTestQuery()">Run</button>
+    </div>
+    <div id="testQueryResult"></div>
+  </div>
+
+  <div class="summary-box" style="max-width:900px; margin-bottom:32px;">
+    <h3>Rate Limit Activity <span style="font-size:0.65rem; opacity:0.5;">(resets on restart)</span></h3>
+    <div id="rateLimitList"></div>
+  </div>
+
+  <div class="filters">
+    <input type="date" id="filterFrom" title="From date">
+    <input type="date" id="filterTo" title="To date">
+    <input type="number" id="filterMinConf" placeholder="Min confidence %" min="0" max="100">
+    <input type="text" id="filterSource" list="sourceList" placeholder="Filter by bylaw/act name">
+    <datalist id="sourceList"></datalist>
+    <input type="text" id="filterText" list="questionList" placeholder="Search question text">
+    <datalist id="questionList"></datalist>
+    <button onclick="applyFilters()">Filter</button>
+    <button onclick="clearFilters()">Clear</button>
+  </div>
+
+  <div class="summary-box" style="max-width:900px; margin-bottom:32px;">
+    <h3>Recent Errors</h3>
+    <div id="errorList"></div>
+  </div>
+
+  <div class="summary-row">
+    <div class="summary-box">
+      <h3>Most Cited Sources</h3>
+      <div id="topSources"></div>
+    </div>
+    <div class="summary-box">
+      <h3>Usage by Day</h3>
+      <div id="usageByDay"></div>
+    </div>
+  </div>
+
+  <div id="logTable"></div>
+
+  <script>
+    let allEntries = [];
+
+    async function loadStats() {
+      try {
+        const res = await fetch('/kb-admin-1217/api/stats');
+        if (!res.ok) throw new Error(`Server returned ${res.status}`);
+        const data = await res.json();
+        document.getElementById('stats').innerHTML = `
+          <div class="stat-card">
+            <div class="stat-value">${data.bylaw_count}</div>
+            <div class="stat-label">Bylaws Indexed</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${data.chunk_count.toLocaleString()}</div>
+            <div class="stat-label">Total Chunks</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="font-size: 1.3rem;">${data.last_scrape}</div>
+            <div class="stat-label">Last Scrape</div>
+          </div>
+        `;
+      } catch (err) {
+        document.getElementById('stats').innerHTML = `<p style="color:#d97b46;">Failed to load stats: ${err.message}</p>`;
+      }
+    }
+
+    async function loadLogs() {
+      try {
+        const res = await fetch('/kb-admin-1217/api/logs');
+        if (!res.ok) throw new Error(`Server returned ${res.status}`);
+        const data = await res.json();
+        allEntries = data.entries;
+        populateAutocomplete();
+        applyFilters();
+      } catch (err) {
+        document.getElementById('logTable').innerHTML = `<p style="color:#d97b46;">Failed to load logs: ${err.message}</p>`;
+      }
+    }
+
+    function applyFilters() {
+      const from = document.getElementById('filterFrom').value;
+      const to = document.getElementById('filterTo').value;
+      const minConf = parseFloat(document.getElementById('filterMinConf').value) || 0;
+      const sourceFilter = document.getElementById('filterSource').value.toLowerCase();
+      const textFilter = document.getElementById('filterText').value.toLowerCase();
+
+      const filtered = allEntries.filter(e => {
+        const day = (e.timestamp || '').slice(0, 10);
+        if (from && day < from) return false;
+        if (to && day > to) return false;
+        if (e.best_similarity * 100 < minConf) return false;
+        if (textFilter && !(e.question || '').toLowerCase().includes(textFilter)) return false;
+        if (sourceFilter) {
+          const sources = (e.chunks_retrieved || []).map(c => (c.doc_title || '').toLowerCase());
+          if (!sources.some(s => s.includes(sourceFilter))) return false;
+        }
+        return true;
+      });
+
+      renderTopSources(filtered);
+      renderUsageByDay(filtered);
+      renderTable(filtered);
+    }
+
+    function clearFilters() {
+      document.getElementById('filterFrom').value = '';
+      document.getElementById('filterTo').value = '';
+      document.getElementById('filterMinConf').value = '';
+      document.getElementById('filterSource').value = '';
+      document.getElementById('filterText').value = '';
+      applyFilters();
+    }
+
+    function renderTopSources(entries) {
+      const counts = {};
+      entries.forEach(e => {
+        (e.chunks_retrieved || []).forEach(c => {
+          const name = c.doc_title || 'Unknown';
+          counts[name] = (counts[name] || 0) + 1;
+        });
+      });
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      document.getElementById('topSources').innerHTML = sorted.length
+        ? sorted.map(([name, count]) => `<div class="bar-row"><span>${name}</span><span>${count}</span></div>`).join('')
+        : '<p style="font-size:0.8rem;opacity:0.5;">No data for current filter</p>';
+    }
+
+    function renderUsageByDay(entries) {
+      const counts = {};
+      entries.forEach(e => {
+        const day = (e.timestamp || '').slice(0, 10);
+        if (day) counts[day] = (counts[day] || 0) + 1;
+      });
+      const sorted = Object.entries(counts).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 10);
+      document.getElementById('usageByDay').innerHTML = sorted.length
+        ? sorted.map(([day, count]) => `<div class="bar-row"><span>${day}</span><span>${count}</span></div>`).join('')
+        : '<p style="font-size:0.8rem;opacity:0.5;">No data for current filter</p>';
+    }
+
+    function renderTable(entries) {
+      if (!entries.length) {
+        document.getElementById('logTable').innerHTML = '<p style="opacity:0.5;">No matching queries.</p>';
+        return;
+      }
+      document.getElementById('logTable').innerHTML = entries.slice(0, 100).map(e => {
+        const confPct = Math.round((e.best_similarity || 0) * 100);
+        const confClass = confPct < 35 ? 'confidence-low' : '';
+        const sources = (e.chunks_retrieved || []).map(c => c.doc_title).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+        return `
+          <div class="log-entry">
+            <div class="meta">
+              <span>${e.timestamp || ''}</span>
+              <span class="${confClass}">Confidence: ${confPct}%</span>
+              <span>${sources || 'No sources'}</span>
+            </div>
+            <div class="question">${escapeHtml(e.question || '')}</div>
+            <div class="answer-preview">${escapeHtml((e.answer || '').slice(0, 300))}${(e.answer || '').length > 300 ? '…' : ''}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function populateAutocomplete() {
+      const sources = new Set();
+      const questions = new Set();
+      allEntries.forEach(e => {
+        (e.chunks_retrieved || []).forEach(c => {
+          if (c.doc_title) sources.add(c.doc_title);
+        });
+        if (e.question) questions.add(e.question.trim());
+      });
+
+      document.getElementById('sourceList').innerHTML =
+        [...sources].sort().map(s => `<option value="${escapeHtml(s)}">`).join('');
+      document.getElementById('questionList').innerHTML =
+        [...questions].sort().map(q => `<option value="${escapeHtml(q)}">`).join('');
+    }
+
+    loadStats();
+    loadLogs();
+    async function checkHealth() {
+      const dot = document.querySelector('.health-dot');
+      const text = document.querySelector('.health-text');
+      try {
+        const res = await fetch('/health');
+        if (res.ok) {
+          dot.className = 'health-dot up';
+          text.textContent = 'KamloopsBot is running';
+        } else {
+          throw new Error('bad status');
+        }
+      } catch {
+        dot.className = 'health-dot down';
+        text.textContent = 'KamloopsBot appears down';
+      }
+    }
+    checkHealth();
+    setInterval(checkHealth, 30000);
+
+    async function loadErrors() {
+      try {
+        const res = await fetch('/kb-admin-1217/api/errors');
+        const data = await res.json();
+        const list = document.getElementById('errorList');
+        if (!data.entries.length) {
+          list.innerHTML = '<p style="font-size:0.8rem;opacity:0.5;">No errors logged.</p>';
+          return;
+        }
+        list.innerHTML = data.entries.map(e => `
+          <div class="log-entry">
+            <div class="meta">
+              <span>${e.timestamp}</span>
+              <span class="confidence-low">${escapeHtml(e.error)}</span>
+            </div>
+            <div class="question">${escapeHtml(e.question)}</div>
+          </div>
+        `).join('');
+      } catch (err) {
+        document.getElementById('errorList').innerHTML = `<p style="color:#d97b46;">Failed to load errors: ${err.message}</p>`;
+      }
+    }
+    loadErrors();
+
+    async function restartService() {
+      if (!confirm('Restart KamloopsBot now? This will cause a few seconds of downtime for anyone currently using it.')) {
+        return;
+      }
+      const btn = event.target;
+      btn.disabled = true;
+      const status = document.getElementById('restartStatus');
+      status.textContent = 'Restarting...';
+      try {
+        await fetch('/kb-admin-1217/api/restart', { method: 'POST' });
+      } catch (err) {
+        // the connection can drop mid-response as the process exits — expected, not a real failure
+      }
+      status.textContent = 'Restart triggered — checking status shortly.';
+      setTimeout(() => { btn.disabled = false; status.textContent = ''; checkHealth(); }, 8000);
+    }
+
+    async function runTestQuery() {
+      const input = document.getElementById('testQuestionInput');
+      const question = input.value.trim();
+      if (!question) return;
+      const resultDiv = document.getElementById('testQueryResult');
+      resultDiv.innerHTML = '<p style="opacity:0.5;font-size:0.8rem;">Running...</p>';
+      try {
+        const res = await fetch('/kb-admin-1217/api/test-query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question })
+        });
+        const data = await res.json();
+        if (data.error) {
+          resultDiv.innerHTML = `<p style="color:#d97b46;">Error: ${escapeHtml(data.error)}</p>`;
+          return;
+        }
+        resultDiv.innerHTML = `
+          <div style="font-size:0.72rem; opacity:0.6; margin-bottom:10px; white-space:pre-wrap;">${data.statuses.map(escapeHtml).join('\n')}</div>
+          <div style="font-size:0.85rem; line-height:1.5;">${escapeHtml(data.answer)}</div>
+        `;
+      } catch (err) {
+        resultDiv.innerHTML = `<p style="color:#d97b46;">Request failed: ${err.message}</p>`;
+      }
+    }
+
+    async function loadRateLimits() {
+      try {
+        const res = await fetch('/kb-admin-1217/api/rate-limit-stats');
+        const data = await res.json();
+        const list = document.getElementById('rateLimitList');
+        if (!data.stats.length) {
+          list.innerHTML = '<p style="font-size:0.8rem;opacity:0.5;">No recent activity.</p>';
+          return;
+        }
+        list.innerHTML = data.stats.map(s => `
+          <div class="bar-row">
+            <span>${escapeHtml(s.ip)}</span>
+            <span style="${s.limited ? 'color:#d97b46;' : ''}">${s.requests_last_minute}/${data.limit}${s.limited ? ' (limited)' : ''}</span>
+          </div>
+        `).join('');
+      } catch (err) {
+        document.getElementById('rateLimitList').innerHTML = `<p style="color:#d97b46;">Failed to load: ${err.message}</p>`;
+      }
+    }
+    loadRateLimits();
+    setInterval(loadRateLimits, 15000);
+
+    let jobPollInterval = null;
+
+    async function runJob(jobType) {
+      const label = jobType === 'update' ? 'Check for Bylaw Updates' : 'Backfill New Documents';
+      if (!confirm(`Run "${label}" now? This may take a few minutes and will keep running even if you close this page.`)) return;
+      const res = await fetch(`/kb-admin-1217/api/jobs/${jobType}`, { method: 'POST' });
+      const data = await res.json();
+      const status = document.getElementById('jobStatus');
+      if (data.error) {
+        status.innerHTML = `<span style="color:#d97b46;">⚠ ${escapeHtml(data.error)}</span>`;
+        return;
+      }
+      status.textContent = `Running: ${data.job}...`;
+      startJobPolling();
+    }
+
+    function startJobPolling() {
+      if (jobPollInterval) clearInterval(jobPollInterval);
+      jobPollInterval = setInterval(pollJobStatus, 3000);
+      pollJobStatus();
+    }
+
+    async function pollJobStatus() {
+      const res = await fetch('/kb-admin-1217/api/jobs/status');
+      const data = await res.json();
+      document.getElementById('jobLog').textContent = data.log_tail;
+      document.getElementById('jobStatus').textContent = data.running ? `Running: ${data.running}...` : 'No job currently running.';
+      if (!data.running && jobPollInterval) { clearInterval(jobPollInterval); jobPollInterval = null; }
+    }
+    pollJobStatus();
+  </script>
+</body>
+</html>
