@@ -117,7 +117,7 @@ def extract_address(question: str) -> str | None:
 def extract_zone_code(question: str) -> str | None:
     """Extract a zone code like RM4, C1 from the question."""
     match = re.search(
-        r'\b(A1|A2|RE|FD|OS|P1|P2|P3|P4|P5|CR1|CR2|CR3|C\d+|I\d+|RM\d+|RT\d+|R\d+|T1|CBD|CNS|CD\d+)\b',
+        r'\b(A1|A2|RE|FD|OS|P1|P2|P3|P4|P5|CR1|CR2|CR3|C\d+|I1S|I\d+|RM\d+|RT\d+|R\d+|T1|CBD|CNS|CD\d+|MHP|MHS)\b',
         question, re.IGNORECASE
     )
     return match.group(0) if match else None
