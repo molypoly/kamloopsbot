@@ -562,6 +562,7 @@ def query(question: str, history: list[dict] = None) -> tuple[str, list[dict]]:
             "To look up zoning for your property, I'll need your street address. "
             "Try asking something like: \"What zone is 7 Victoria Street West?\""
         )
+        print(clarification)
         return clarification, history
 
     collection = get_collection()
@@ -601,12 +602,13 @@ def query(question: str, history: list[dict] = None) -> tuple[str, list[dict]]:
 
         if not chunks:
             print("  No relevant chunks found for this question")
-            return (
+            no_result = (
                 f"I couldn't find anything in the Kamloops bylaws that answers that question. "
                 f"This could mean it's not covered by the bylaws I have, or try rewording your question. "
-                f"You can also contact the City of Kamloops directly at {CITY_PHONE} or visit {CITY_WEBSITE}.",
-                history
+                f"You can also contact the City of Kamloops directly at {CITY_PHONE} or visit {CITY_WEBSITE}."
             )
+            print(no_result)
+            return no_result, history
 
     print(f"Found {len(chunks)} relevant chunks:\n")
     for i, chunk in enumerate(chunks, start=1):
