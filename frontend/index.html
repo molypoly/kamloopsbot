@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     (function() {
-      if (localStorage.getItem('kamloopsbot-theme') === 'light') {
-        document.documentElement.setAttribute('data-theme', 'light');
-      }
+      // Always start in light mode -- the toggle button still works
+      // normally within a session, but a prior dark-mode choice from
+      // localStorage no longer carries over to the next fresh visit.
+      document.documentElement.setAttribute('data-theme', 'light');
     })();
   </script>
   <title>KamloopsBot — City Bylaw Assistant</title>
