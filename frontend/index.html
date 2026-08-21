@@ -1125,13 +1125,10 @@
   let sourcesLoaded = false;
 
   function dismissDisclaimer() {
-    localStorage.setItem('kamloopsbot-disclaimer-seen', 'true');
     document.getElementById('disclaimerOverlay').style.display = 'none';
   }
 
-  if (!localStorage.getItem('kamloopsbot-disclaimer-seen')) {
-    document.getElementById('disclaimerOverlay').style.display = 'flex';
-  }
+  document.getElementById('disclaimerOverlay').style.display = 'flex';
 
   function toggleSourcesPanel(open) {
     const panel = document.getElementById('sourcesPanel');
