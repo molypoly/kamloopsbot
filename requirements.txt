@@ -1,7 +1,7 @@
 cohere
 chromadb
 python-dotenv
-anthropic
+anthropic>=1.0.0
 fastapi
 uvicorn
 python-multipart

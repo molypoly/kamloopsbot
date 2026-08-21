@@ -273,7 +273,6 @@ def rewrite_question(question: str, context: str = "", zone_hint: str = "") -> s
     response = claude_client.messages.create(
         model=REWRITE_MODEL,
         max_tokens=200,
-        temperature=0,
         messages=[{"role": "user", "content": content}]
     )
     rewritten = response.content[0].text.strip().strip('"')
