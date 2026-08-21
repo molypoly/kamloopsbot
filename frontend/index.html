@@ -224,6 +224,53 @@
     }
     .sources-overlay.open { opacity: 1; pointer-events: auto; }
 
+    /* First-visit disclaimer modal -- shows once per browser via
+       localStorage, sits above everything else (including the sources
+       panel) since it's the very first thing a new visitor should see. */
+    .disclaimer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .disclaimer-modal {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: 440px;
+      width: 100%;
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    .disclaimer-modal h3 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+    .disclaimer-modal p {
+      margin: 0 0 12px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .disclaimer-modal p:last-of-type { margin-bottom: 20px; }
+    .disclaimer-modal button {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 8px;
+      background: var(--gold);
+      color: var(--on-accent);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .disclaimer-modal button:hover { background: var(--gold-light); }
+
     .sources-panel {
       position: fixed;
       top: 0; right: 0;
@@ -778,6 +825,16 @@
 </div>
 
 <div class="sources-overlay" id="sourcesOverlay" onclick="toggleSourcesPanel(false)"></div>
+
+<div class="disclaimer-overlay" id="disclaimerOverlay" style="display:none;">
+  <div class="disclaimer-modal">
+    <h3>Before you start</h3>
+    <p>KamloopsBot is an independent tool built by Digitize Okanagan. It is <strong>not an official City of Kamloops product</strong>, and Digitize Okanagan is not affiliated or partnered with the City.</p>
+    <p>Answers are generated from real bylaw and provincial law text, but may contain errors or miss recent changes. It's your responsibility to confirm anything important directly with City of Kamloops staff before relying on it.</p>
+    <button onclick="dismissDisclaimer()">I understand, continue</button>
+  </div>
+</div>
+
 <aside class="sources-panel" id="sourcesPanel" aria-hidden="true">
   <div class="sources-panel-header">
     <h3>Indexed Sources</h3>
@@ -1056,6 +1113,15 @@
   }
 
   let sourcesLoaded = false;
+
+  function dismissDisclaimer() {
+    localStorage.setItem('kamloopsbot-disclaimer-seen', 'true');
+    document.getElementById('disclaimerOverlay').style.display = 'none';
+  }
+
+  if (!localStorage.getItem('kamloopsbot-disclaimer-seen')) {
+    document.getElementById('disclaimerOverlay').style.display = 'flex';
+  }
 
   function toggleSourcesPanel(open) {
     const panel = document.getElementById('sourcesPanel');
