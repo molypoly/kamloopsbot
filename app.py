@@ -207,6 +207,7 @@ async def robots():
 @app.get("/sources")
 async def sources():
     from query import BYLAW_URLS, FALLBACK_BYLAW_URL, get_collection
+    from parse_provincial import KNOWN_ACTS, KNOWN_REGULATIONS
     import re
 
     collection = get_collection()
@@ -230,11 +231,20 @@ async def sources():
         else:
             municipal.append({"name": title, "url": BYLAW_URLS.get(title, FALLBACK_BYLAW_URL)})
 
-    # Provincial law layer isn't built out for KamloopsBot yet -- see
-    # module docstring. Empty lists keep the response shape the frontend
-    # expects, ready to fill in once parse_provincial.py exists here.
-    acts = []
-    regulations = []
+    # Provincial acts/regulations -- same source documents Kelowna uses,
+    # since BC provincial law applies identically across every municipality.
+    act_urls = {
+        "Motor Vehicle Act": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/96318_01",
+        "Residential Tenancy Act": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/02078_01",
+        "Strata Property Act": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/98043_01",
+        "Manufactured Home Park Tenancy Act": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/02077_01",
+    }
+    acts = [{"name": n, "url": act_urls.get(n, "https://www.bclaws.gov.bc.ca")} for n in KNOWN_ACTS]
+
+    reg_urls = {
+        "Motor Vehicle Act Regulations": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/26_58_01",
+    }
+    regulations = [{"name": n, "url": reg_urls.get(n, "https://www.bclaws.gov.bc.ca")} for n in KNOWN_REGULATIONS]
 
     return {"municipal": municipal, "acts": acts, "regulations": regulations}
 
