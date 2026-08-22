@@ -184,6 +184,12 @@
       align-self: center;
     }
 
+    .last-updated {
+      font-size: 0.7rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
     .icon-btn {
       background: none;
       border: 1px solid var(--border-mid);
@@ -786,6 +792,7 @@
       <p>City &amp; Provincial Bylaw Assistant — Unofficial</p>
     </div>
     <div class="header-actions">
+      <span class="last-updated" id="lastUpdated"></span>
       <button class="icon-btn" onclick="toggleSourcesPanel(true)" title="Browse indexed sources" aria-label="Browse indexed sources">
         <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/></svg>
       </button>
@@ -1123,6 +1130,18 @@
   }
 
   let sourcesLoaded = false;
+
+  fetch('/last-updated')
+    .then(r => r.json())
+    .then(data => {
+      if (!data.timestamp) return;
+      const date = new Date(data.timestamp);
+      const formatted = date.toLocaleDateString('en-CA', {
+        month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Vancouver'
+      });
+      document.getElementById('lastUpdated').textContent = `Updated ${formatted}`;
+    })
+    .catch(() => {});
 
   function dismissDisclaimer() {
     document.getElementById('disclaimerOverlay').style.display = 'none';

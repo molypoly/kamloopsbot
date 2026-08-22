@@ -14,6 +14,8 @@ from parse import parse_all_docs
 from dotenv import load_dotenv
 load_dotenv()
 import time
+import json
+from datetime import datetime, timezone, timedelta
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 
@@ -25,6 +27,23 @@ COHERE_API_KEY = os.environ.get("COHERE_API_KEY")
 co = cohere.Client(COHERE_API_KEY)
 
 CHROMA_SETTINGS = Settings(anonymized_telemetry=False)
+
+# B.C. adopted permanent year-round DST (UTC-7) starting March 8, 2026 --
+# same fixed offset used elsewhere in the project (query.py, main.py).
+BC_TZ = timezone(timedelta(hours=-7))
+
+def bc_now() -> datetime:
+    return datetime.now(BC_TZ)
+
+
+def record_last_updated():
+    """Write the current timestamp to data/last_updated.json -- read by
+    app.py's /last-updated endpoint and shown in the frontend header, so
+    visitors can see how current the bylaw data actually is."""
+    DATA_DIR.mkdir(exist_ok=True)
+    log_file = DATA_DIR / "last_updated.json"
+    log_file.write_text(json.dumps({"timestamp": bc_now().isoformat()}))
+
 
 # ── ChromaDB Setup ────────────────────────────────────────────────────────────
 
@@ -112,6 +131,7 @@ def load_chunks(chunks: list[dict], reset: bool = False):
         )
         time.sleep(2)
 
+    record_last_updated()
     print(f"\n  Done. Collection now has {collection.count()} chunks.")
     return collection
 
