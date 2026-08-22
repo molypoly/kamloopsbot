@@ -248,6 +248,19 @@ async def sources():
 
     return {"municipal": municipal, "acts": acts, "regulations": regulations}
 
+@app.get("/last-updated")
+async def last_updated():
+    import json
+    DATA_DIR = Path(__file__).parent / "data"
+    log_file = DATA_DIR / "last_updated.json"
+    if not log_file.exists():
+        return {"timestamp": None}
+    try:
+        data = json.loads(log_file.read_text())
+        return {"timestamp": data.get("timestamp")}
+    except Exception:
+        return {"timestamp": None}
+
 @app.get(f"{ADMIN_PREFIX}", response_class=HTMLResponse)
 async def admin_page(username: str = Depends(verify_admin)):
     html_file = Path(__file__).parent / "frontend" / "admin.html"

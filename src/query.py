@@ -273,6 +273,7 @@ def rewrite_question(question: str, context: str = "", zone_hint: str = "") -> s
     response = claude_client.messages.create(
         model=REWRITE_MODEL,
         max_tokens=200,
+        temperature=0,
         messages=[{"role": "user", "content": content}]
     )
     rewritten = response.content[0].text.strip().strip('"')
@@ -378,12 +379,23 @@ def confidence_note(chunks: list[dict]) -> str:
 # Kelowna's do -- only CivicWeb (fine to link for a human to click, not to
 # scrape). Left mostly empty; everything falls back to the Common Bylaws
 # page unless explicitly mapped here.
-BYLAW_URLS = {
-    "Animal Control Bylaw No. 34-11": "https://www.kamloops.ca/public-safety/community-services/common-bylaws",
-    "Building Regulation Bylaw No. 11-84": "https://www.kamloops.ca/public-safety/community-services/common-bylaws",
-    "Business Licence And Regulation Bylaw No. 9-60": "https://www.kamloops.ca/public-safety/community-services/common-bylaws",
-}
 FALLBACK_BYLAW_URL = "https://www.kamloops.ca/public-safety/community-services/common-bylaws"
+
+def _load_bylaw_urls() -> dict:
+    """Load per-bylaw citation URLs from data/bylaw_urls.json, generated
+    and kept up to date by generate_bylaw_urls_template.py. Filled in
+    gradually over time -- entries still empty just fall back to
+    FALLBACK_BYLAW_URL, same as before this file existed."""
+    urls_file = DATA_DIR / "bylaw_urls.json"
+    if not urls_file.exists():
+        return {}
+    try:
+        data = json.loads(urls_file.read_text())
+        return {k: v for k, v in data.items() if v}
+    except Exception:
+        return {}
+
+BYLAW_URLS = _load_bylaw_urls()
 
 def build_prompt(question: str, chunks: list[dict], has_gis_data: bool = False) -> str:
     "Build the prompt that gets sent to Claude."
