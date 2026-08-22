@@ -5,7 +5,7 @@ The single command you need to run this project.
 Usage:
     python main.py              # smart startup, checks state, asks what to do
     python main.py --ask        # go straight to query mode
-    python main.py --setup      # run full pipeline (scrape → parse → embed)
+    python main.py --setup      # run full pipeline (scrape (PENDING) → parse → embed)
     python main.py --update     # check for bylaw updates only
     python main.py --stats      # show database stats and exit
 
