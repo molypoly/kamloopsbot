@@ -545,7 +545,16 @@ def query(question: str, history: list[dict] = None) -> tuple[str, list[dict]]:
         history = []
 
     # ── Live GIS lookup for address-specific zoning questions ─────────────────
-    address = extract_address(question)
+    ZONING_INTENT_KEYWORDS = [
+        "zone", "zoning", "what can i build", "permitted", "allowed",
+        "what zone", "my zoning", "zoned as"
+    ]
+    is_zoning_question = any(kw in question.lower() for kw in ZONING_INTENT_KEYWORDS)
+
+    # Only treat this as a zoning lookup if the question actually asks
+    # about zoning -- an address mentioned in an unrelated question
+    # should NOT route into the zoning-only retrieval branch below.
+    address = extract_address(question) if is_zoning_question else None
     zoning_data = None
     if address:
         print(f"  Detected address: '{address}' — querying live GIS...")
@@ -564,11 +573,6 @@ def query(question: str, history: list[dict] = None) -> tuple[str, list[dict]]:
             print(f"  GIS lookup returned no results for '{address}'")
 
     # Check if user asked about their address but didn't provide one
-    ZONING_INTENT_KEYWORDS = [
-        "zone", "zoning", "what can i build", "permitted", "allowed",
-        "what zone", "my zoning", "zoned as"
-    ]
-
     vague_address_phrases = [
         "my address", "my property", "my house", "my home", "my lot",
         "my land", "my place", "where i live",
@@ -578,7 +582,6 @@ def query(question: str, history: list[dict] = None) -> tuple[str, list[dict]]:
     ]
 
     is_vague_address = any(phrase in question.lower() for phrase in vague_address_phrases)
-    is_zoning_question = any(kw in question.lower() for kw in ZONING_INTENT_KEYWORDS)
 
     if is_vague_address and is_zoning_question and not address:
         clarification = (
@@ -677,7 +680,19 @@ def query_stream(question: str, history: list[dict] = None, sessions: dict = Non
         def status(msg: str):
             return f"data: {json.dumps({'status': msg, 'done': False})}\n\n"
 
-        address = extract_address(question)
+        ZONING_INTENT_KEYWORDS = [
+            "zone", "zoning", "what can i build", "permitted", "allowed",
+            "what zone", "my zoning", "zoned as"
+        ]
+        is_zoning_question = any(kw in question.lower() for kw in ZONING_INTENT_KEYWORDS)
+
+        # Only treat this as a zoning lookup if the question actually asks
+        # about zoning -- an address mentioned in an unrelated question
+        # (e.g. "what are the noise rules at 123 Main St?") should NOT
+        # route into the zoning-only retrieval branch below, since that
+        # searches zoning/OCP content exclusively and would miss the
+        # real answer entirely.
+        address = extract_address(question) if is_zoning_question else None
         zoning_data = None
         if address:
             yield status(f"📍 Detected address: {address} — querying live GIS...")
@@ -697,11 +712,6 @@ def query_stream(question: str, history: list[dict] = None, sessions: dict = Non
 
         collection = get_collection()
 
-        ZONING_INTENT_KEYWORDS = [
-            "zone", "zoning", "what can i build", "permitted", "allowed",
-            "what zone", "my zoning", "zoned as"
-        ]
-
         vague_address_phrases = [
             "my address", "my property", "my house", "my home", "my lot",
             "my land", "my place", "where i live",
@@ -711,7 +721,6 @@ def query_stream(question: str, history: list[dict] = None, sessions: dict = Non
         ]
 
         is_vague_address = any(phrase in question.lower() for phrase in vague_address_phrases)
-        is_zoning_question = any(kw in question.lower() for kw in ZONING_INTENT_KEYWORDS)
 
         if is_vague_address and is_zoning_question and not address:
             clarification = (
