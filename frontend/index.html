@@ -136,8 +136,9 @@
       padding: 36px 0 24px;
       border-bottom: 1px solid var(--border);
       display: flex;
-      align-items: flex-end;
+      align-items: flex-start;
       gap: 18px;
+      flex-wrap: wrap;
     }
 
     .logo-mark {
@@ -160,6 +161,10 @@
       border-radius: 8px;
     }
 
+    .header-text {
+      min-width: 0;
+    }
+
     .header-text h1 {
       font-family: var(--font-display);
       font-weight: 700;
@@ -167,6 +172,7 @@
       line-height: 1;
       letter-spacing: -0.01em;
       color: var(--text);
+      margin: 0;
     }
 
     .header-text p {
@@ -417,6 +423,28 @@
       color: var(--on-accent);
     }
 
+    .welcome h2 {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.welcome h2 .chevron {
+  font-size: 0.7rem;
+  transition: transform 0.2s;
+  color: var(--muted);
+}
+.welcome h2.collapsed .chevron { transform: rotate(-90deg); }
+.welcome-body {
+  overflow: hidden;
+  max-height: 600px;
+  transition: max-height 0.3s ease, opacity 0.2s;
+}
+.welcome-body.collapsed {
+  max-height: 0;
+  opacity: 0;
+}
+
     .message {
       display: flex;
       gap: 12px;
@@ -622,7 +650,7 @@
 
     .disclaimer {
       font-size: 0.7rem;
-      color: var(--muted-dim);
+      color: var(--gold-text);
       letter-spacing: 0.02em;
     }
 
@@ -705,7 +733,7 @@
     .disclaimer {
       text-align: center;
       font-size: 0.7rem;
-      color: var(--muted-dim);
+      color: var(--gold-text);
       margin-top: 10px;
       letter-spacing: 0.03em;
     }
@@ -718,13 +746,21 @@
     @media (max-width: 500px) {
       .header-text h1 { font-size: 1.35rem; }
       .bubble { max-width: 92%; }
+      .last-updated { display: none; }
+      .shell { padding: 0 14px; height: auto; display: block;}
+      .footer-desktop-only { display: none; }
+      .top-notice { display: flex !important; font-size: 0.62rem; margin-top: 5px; }
+      header { padding-top: 1px !important; padding-bottom: 14px; }
+      .header-text p { margin-top: 3px; font-size: 0.68rem; }
+      .chat { overflow-y: visible; }
+      body { height: auto; }
     }
 
     @media (max-width: 910px) {
       .do-badge { display: none !important; }
       .logo-mark { background: none; box-shadow: none; }
       .logo-mark .mountain-icon { display: none; }
-      .header-do-icon { display: block; }
+      .header-do-icon { display: none; }
     }
 
     .do-badge {
@@ -766,6 +802,16 @@
       position: relative;
       z-index: 1;
     }
+
+    .top-notice {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 0.7rem;
+      color: var(--muted-dim);
+    }
   </style>
 </head>
 <body>
@@ -787,10 +833,15 @@
       </svg>
       <img class="header-do-icon" src="/assets/do-logo.png" alt="Digitize Okanagan">
     </div>
-    <div class="header-text">
-      <h1>KamloopsBot</h1>
-      <p>City &amp; Provincial Bylaw Assistant — Unofficial</p>
-    </div>
+      <div class="header-text">
+        <h1>KamloopsBot</h1>
+        <p>CITY &amp; PROVINCIAL BYLAW ASSISTANT — UNOFFICIAL</p>
+        <div class="top-notice">
+          <span class="disclaimer">Not legal advice — confirm with City staff, 250-828-3311.</span>
+          <span class="footer-divider">•</span>
+          <span class="privacy-note">🔒 Addresses automatically redacted before logging</span>
+        </div>
+      </div>
     <div class="header-actions">
       <span class="last-updated" id="lastUpdated"></span>
       <button class="icon-btn" onclick="toggleSourcesPanel(true)" title="Browse indexed sources" aria-label="Browse indexed sources">
@@ -805,14 +856,16 @@
 
   <main class="chat" id="chat">
     <div class="welcome">
-      <h2>Ask me about Kamloops bylaws &amp; BC law</h2>
-      <p>I can help with zoning, short-term rentals, noise bylaws, parking, tenancy, and traffic rules — pulling directly from the City's bylaws and relevant BC provincial law.</p>
+            <h2 onclick="toggleWelcomeText()"><span class="chevron">▾</span> Ask me about Kamloops bylaws &amp; BC law</h2>
+                  <div class="welcome-body" id="welcomeBody">
+                  <p>I can help with zoning, short-term rentals, noise bylaws, parking, tenancy, and traffic rules — pulling directly from the City's bylaws and relevant BC provincial law.</p>
       <div class="suggestions">
         <button class="suggestion" onclick="fillQuestion(this)">Can I run an Airbnb from my home?</button>
         <button class="suggestion" onclick="fillQuestion(this)">What are the noise rules?</button>
         <button class="suggestion" onclick="fillQuestion(this)">How much notice for a rent increase?</button>
         <button class="suggestion" onclick="fillQuestion(this)">Can I keep chickens in my backyard?</button>
         <button class="suggestion" onclick="fillQuestion(this)">What zone is 7 Victoria Street West?</button>
+            </div>
       </div>
     </div>
   </main>
@@ -831,11 +884,11 @@
       </button>
     </div>
     <div class="footer-notes">
-      <span class="disclaimer">Not legal advice — confirm with City staff, 250-828-3311.</span>
-      <span class="footer-divider">•</span>
+      <span class="disclaimer footer-desktop-only">Not legal advice — confirm with City staff, 250-828-3311.</span>
+      <span class="footer-divider footer-desktop-only">•</span>
       <span class="credit-badge">Built by <a href="https://digitizeokanagan.com" target="_blank" rel="noopener">Digitize Okanagan</a></span>
-      <span class="footer-divider">•</span>
-      <span class="privacy-note">🔒 Addresses automatically redacted before logging</span>
+      <span class="footer-divider footer-desktop-only">•</span>
+      <span class="privacy-note footer-desktop-only">🔒 Addresses automatically redacted before logging</span>
     </div>
   </footer>
 
@@ -940,14 +993,41 @@
     input.focus();
   }
 
-  function scrollToBottom(smooth = true) {
-    const chat = document.getElementById('chat');
-    if (smooth) {
-      chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
-    } else {
-      chat.scrollTop = chat.scrollHeight;
+      function toggleWelcomeText() {
+        document.querySelector('.welcome h2').classList.toggle('collapsed');
+        document.getElementById('welcomeBody').classList.toggle('collapsed');
+      }
+
+        let userTouching = false;
+
+    function isMobileLayout() {
+      return window.matchMedia('(max-width: 500px)').matches;
     }
-  }
+
+    function scrollToBottom(smooth = true, force = false) {
+      if (!force && userTouching) return;
+
+      if (isMobileLayout()) {
+        const doc = document.documentElement;
+        const distanceFromBottom = doc.scrollHeight - doc.scrollTop - doc.clientHeight;
+        if (!force && distanceFromBottom > 200) return;
+        window.scrollTo({ top: doc.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+        return;
+      }
+
+      const chat = document.getElementById('chat');
+      const distanceFromBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
+      if (!force && distanceFromBottom > 200) return;
+      if (smooth) {
+        chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
+      } else {
+        chat.scrollTop = chat.scrollHeight;
+      }
+    }
+
+    document.getElementById('chat').addEventListener('touchstart', () => { userTouching = true; }, { passive: true });
+    document.getElementById('chat').addEventListener('touchend', () => { userTouching = false; }, { passive: true });
+    document.getElementById('chat').addEventListener('touchcancel', () => { userTouching = false; }, { passive: true });
 
   function appendMessage(role, text) {
     const chat = document.getElementById('chat');
@@ -1027,19 +1107,25 @@
     msgBody.style.flexDirection = 'column';
     msgBody.style.gap = '4px';
 
+    const liveStatus = document.createElement('div');
+    liveStatus.className = 'status-line';
+    liveStatus.textContent = 'Looking through bylaws…';
+
     const statusLog = document.createElement('div');
     statusLog.className = 'status-log';
+    statusLog.style.display = 'none';
 
     const bubble = document.createElement('div');
     bubble.className = 'bubble';
     bubble.style.display = 'none';
 
+    msgBody.appendChild(liveStatus);
     msgBody.appendChild(statusLog);
     msgBody.appendChild(bubble);
     msg.appendChild(avatar);
     msg.appendChild(msgBody);
     chat.appendChild(msg);
-    scrollToBottom();
+    scrollToBottom(true, true);
 
     let fullText = '';
     let revealedLength = 0;
@@ -1063,7 +1149,7 @@
           clearInterval(revealTimer);
           revealTimer = null;
           bubble.innerHTML = finalHtml;
-          statusLog.querySelectorAll('.status-line').forEach(el => el.classList.add('done'));
+          liveStatus.remove();
           const toggle = document.createElement('button');
           toggle.className = 'status-toggle';
           toggle.textContent = '▸ How I found this';
@@ -1073,33 +1159,38 @@
             toggle.textContent = expanded ? '▸ How I found this' : '▾ How I found this';
           };
           msgBody.insertBefore(toggle, statusLog);
-          statusLog.style.display = 'none';
           scrollToBottom();
         }
       }, 20);
     }
 
     function addStatus(text) {
-      statusLog.querySelectorAll('.status-line:not(.done)').forEach(el => el.classList.add('done'));
-      const line = document.createElement('div');
+      // Citation lines (contain a page/section marker) go straight into
+      // the hidden statusLog for later -- never shown live, only once
+      // "How I found this" is clicked. Everything else (progress
+      // phases) just replaces the single visible status line in place.
+      const isCitation = /—\s*(Page|§)/.test(text);
+
+      if (!isCitation) {
+        liveStatus.textContent = text;
+        scrollToBottom();
+        return;
+      }
 
       const provincial = isProvincialSource(text);
+      const line = document.createElement('div');
       line.className = 'status-line' + (provincial ? ' is-provincial' : ' is-municipal');
 
       const label = document.createElement('span');
       label.textContent = text;
       line.appendChild(label);
 
-      // Only tag lines that look like a source citation (contain a page/section marker)
-      if (/—\s*(Page|§)/.test(text)) {
-        const tag = document.createElement('span');
-        tag.className = 'src-tag';
-        tag.textContent = provincial ? 'Provincial' : 'Municipal';
-        line.appendChild(tag);
-      }
+      const tag = document.createElement('span');
+      tag.className = 'src-tag';
+      tag.textContent = provincial ? 'Provincial' : 'Municipal';
+      line.appendChild(tag);
 
       statusLog.appendChild(line);
-      scrollToBottom();
     }
 
     try {

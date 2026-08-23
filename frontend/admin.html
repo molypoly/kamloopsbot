@@ -36,7 +36,7 @@
     font-family: 'Syne', sans-serif;
     font-weight: 700;
     font-size: 2.2rem;
-    color: #c4622d;
+    color: #b8862e;
   }
   .stat-label {
     font-size: 0.8rem;
@@ -61,7 +61,7 @@
     font-size: 0.85rem;
   }
   .filters button {
-    background: #c4622d;
+    background: #b8862e;
     color: #f5f2ee;
     border: none;
     padding: 8px 16px;
@@ -104,12 +104,28 @@
   }
   .log-entry .meta {
     display: flex;
-    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
     font-size: 0.72rem;
     color: rgba(245,242,238,0.5);
-    margin-bottom: 8px;
+    margin-bottom: 10px;
   }
-  .log-entry .confidence-low { color: #d97b46; }
+  .log-entry .sources-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .source-pill {
+    font-size: 0.68rem;
+    padding: 3px 9px;
+    border-radius: 100px;
+    background: rgba(184, 134, 46, 0.12);
+    color: #d4a54f;
+    border: 1px solid rgba(184, 134, 46, 0.25);
+  }
+  .log-entry .confidence-low { color: #d4a54f; }
   .log-entry .question {
     font-family: 'Syne', sans-serif;
     font-weight: 700;
@@ -134,8 +150,8 @@
       border-radius: 50%;
       background: #666;
     }
-    .health-dot.up { background: #7a9e7e; box-shadow: 0 0 6px rgba(122,158,126,0.6); }
-    .health-dot.down { background: #d97b46; box-shadow: 0 0 6px rgba(217,123,70,0.6); }
+    .health-dot.up { background: #3d7a94; box-shadow: 0 0 6px rgba(122,158,126,0.6); }
+    .health-dot.down { background: #d4a54f; box-shadow: 0 0 6px rgba(217,123,70,0.6); }
     .admin-controls {
       margin-bottom: 24px;
       display: flex;
@@ -143,7 +159,7 @@
       gap: 12px;
     }
     .action-btn {
-      background: #c4622d;
+      background: #b8862e;
       color: #f5f2ee;
       border: none;
       padding: 10px 20px;
@@ -231,7 +247,7 @@
 
     async function loadStats() {
       try {
-        const res = await fetch('/km-admin-3391/api/stats');
+        const res = await fetch('/km-admin-9597/api/stats');
         if (!res.ok) throw new Error(`Server returned ${res.status}`);
         const data = await res.json();
         document.getElementById('stats').innerHTML = `
@@ -249,20 +265,20 @@
           </div>
         `;
       } catch (err) {
-        document.getElementById('stats').innerHTML = `<p style="color:#d97b46;">Failed to load stats: ${err.message}</p>`;
+        document.getElementById('stats').innerHTML = `<p style="color:#d4a54f;">Failed to load stats: ${err.message}</p>`;
       }
     }
 
     async function loadLogs() {
       try {
-        const res = await fetch('/km-admin-3391/api/logs');
+        const res = await fetch('/km-admin-9597/api/logs');
         if (!res.ok) throw new Error(`Server returned ${res.status}`);
         const data = await res.json();
         allEntries = data.entries;
         populateAutocomplete();
         applyFilters();
       } catch (err) {
-        document.getElementById('logTable').innerHTML = `<p style="color:#d97b46;">Failed to load logs: ${err.message}</p>`;
+        document.getElementById('logTable').innerHTML = `<p style="color:#d4a54f;">Failed to load logs: ${err.message}</p>`;
       }
     }
 
@@ -334,14 +350,17 @@
       document.getElementById('logTable').innerHTML = entries.slice(0, 100).map(e => {
         const confPct = Math.round((e.best_similarity || 0) * 100);
         const confClass = confPct < 35 ? 'confidence-low' : '';
-        const sources = (e.chunks_retrieved || []).map(c => c.doc_title).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+        const sources = (e.chunks_retrieved || []).map(c => c.doc_title).filter((v, i, a) => a.indexOf(v) === i);
+        const sourcesHtml = sources.length
+          ? sources.map(s => `<span class="source-pill">${escapeHtml(s)}</span>`).join('')
+          : '<span style="opacity:0.4; font-size:0.72rem;">No sources</span>';
         return `
           <div class="log-entry">
             <div class="meta">
               <span>${e.timestamp || ''}</span>
               <span class="${confClass}">Confidence: ${confPct}%</span>
-              <span>${sources || 'No sources'}</span>
             </div>
+            <div class="sources-row">${sourcesHtml}</div>
             <div class="question">${escapeHtml(e.question || '')}</div>
             <div class="answer-preview">${escapeHtml((e.answer || '').slice(0, 300))}${(e.answer || '').length > 300 ? '…' : ''}</div>
           </div>
@@ -394,7 +413,7 @@
 
     async function loadErrors() {
       try {
-        const res = await fetch('/km-admin-3391/api/errors');
+        const res = await fetch('/km-admin-9597/api/errors');
         const data = await res.json();
         const list = document.getElementById('errorList');
         if (!data.entries.length) {
@@ -411,7 +430,7 @@
           </div>
         `).join('');
       } catch (err) {
-        document.getElementById('errorList').innerHTML = `<p style="color:#d97b46;">Failed to load errors: ${err.message}</p>`;
+        document.getElementById('errorList').innerHTML = `<p style="color:#d4a54f;">Failed to load errors: ${err.message}</p>`;
       }
     }
     loadErrors();
@@ -425,7 +444,7 @@
       const status = document.getElementById('restartStatus');
       status.textContent = 'Restarting...';
       try {
-        await fetch('/km-admin-3391/api/restart', { method: 'POST' });
+        await fetch('/km-admin-9597/api/restart', { method: 'POST' });
       } catch (err) {
         // the connection can drop mid-response as the process exits — expected, not a real failure
       }
@@ -440,14 +459,14 @@
       const resultDiv = document.getElementById('testQueryResult');
       resultDiv.innerHTML = '<p style="opacity:0.5;font-size:0.8rem;">Running...</p>';
       try {
-        const res = await fetch('/km-admin-3391/api/test-query', {
+        const res = await fetch('/km-admin-9597/api/test-query', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ question })
         });
         const data = await res.json();
         if (data.error) {
-          resultDiv.innerHTML = `<p style="color:#d97b46;">Error: ${escapeHtml(data.error)}</p>`;
+          resultDiv.innerHTML = `<p style="color:#d4a54f;">Error: ${escapeHtml(data.error)}</p>`;
           return;
         }
         resultDiv.innerHTML = `
@@ -455,13 +474,13 @@
           <div style="font-size:0.85rem; line-height:1.5;">${escapeHtml(data.answer)}</div>
         `;
       } catch (err) {
-        resultDiv.innerHTML = `<p style="color:#d97b46;">Request failed: ${err.message}</p>`;
+        resultDiv.innerHTML = `<p style="color:#d4a54f;">Request failed: ${err.message}</p>`;
       }
     }
 
     async function loadRateLimits() {
       try {
-        const res = await fetch('/km-admin-3391/api/rate-limit-stats');
+        const res = await fetch('/km-admin-9597/api/rate-limit-stats');
         const data = await res.json();
         const list = document.getElementById('rateLimitList');
         if (!data.stats.length) {
@@ -471,11 +490,11 @@
         list.innerHTML = data.stats.map(s => `
           <div class="bar-row">
             <span>${escapeHtml(s.ip)}</span>
-            <span style="${s.limited ? 'color:#d97b46;' : ''}">${s.requests_last_minute}/${data.limit}${s.limited ? ' (limited)' : ''}</span>
+            <span style="${s.limited ? 'color:#d4a54f;' : ''}">${s.requests_last_minute}/${data.limit}${s.limited ? ' (limited)' : ''}</span>
           </div>
         `).join('');
       } catch (err) {
-        document.getElementById('rateLimitList').innerHTML = `<p style="color:#d97b46;">Failed to load: ${err.message}</p>`;
+        document.getElementById('rateLimitList').innerHTML = `<p style="color:#d4a54f;">Failed to load: ${err.message}</p>`;
       }
     }
     loadRateLimits();
@@ -486,11 +505,11 @@
     async function runJob(jobType) {
       const label = jobType === 'update' ? 'Check for Bylaw Updates' : 'Backfill New Documents';
       if (!confirm(`Run "${label}" now? This may take a few minutes and will keep running even if you close this page.`)) return;
-      const res = await fetch(`/km-admin-3391/api/jobs/${jobType}`, { method: 'POST' });
+      const res = await fetch(`/km-admin-9597/api/jobs/${jobType}`, { method: 'POST' });
       const data = await res.json();
       const status = document.getElementById('jobStatus');
       if (data.error) {
-        status.innerHTML = `<span style="color:#d97b46;">⚠ ${escapeHtml(data.error)}</span>`;
+        status.innerHTML = `<span style="color:#d4a54f;">⚠ ${escapeHtml(data.error)}</span>`;
         return;
       }
       status.textContent = `Running: ${data.job}...`;
@@ -504,7 +523,7 @@
     }
 
     async function pollJobStatus() {
-      const res = await fetch('/km-admin-3391/api/jobs/status');
+      const res = await fetch('/km-admin-9597/api/jobs/status');
       const data = await res.json();
       document.getElementById('jobLog').textContent = data.log_tail;
       document.getElementById('jobStatus').textContent = data.running ? `Running: ${data.running}...` : 'No job currently running.';

@@ -73,7 +73,7 @@ app.mount("/assets", StaticFiles(directory=Path(__file__).parent / "frontend" / 
 # Distinct from Kelowna's /kb-admin-1217 -- deliberately a different slug
 # so there's no confusion between the two admin panels. Change this to
 # whatever you'd prefer; it's arbitrary either way.
-ADMIN_PREFIX = "/km-admin-3391"
+ADMIN_PREFIX = "/km-admin-9597"
 
 security = HTTPBasic()
 
