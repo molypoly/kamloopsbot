@@ -177,7 +177,8 @@
 
     .header-text p {
       font-size: 0.75rem;
-      color: var(--muted);
+      color: var(--text);
+      opacity: 0.75;
       margin-top: 6px;
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -268,6 +269,10 @@
       font-size: 0.85rem;
       line-height: 1.5;
       color: var(--muted);
+    }
+        .disclaimer-modal p strong {
+      color: var(--text);
+      font-weight: 700;
     }
     .disclaimer-modal p:last-of-type { margin-bottom: 20px; }
     .disclaimer-modal button {
@@ -395,7 +400,8 @@
     .welcome p {
       font-size: 0.85rem;
       line-height: 1.75;
-      color: var(--muted);
+      color: var(--text);
+      opacity: 0.8;
     }
 
     .suggestions {
@@ -668,7 +674,7 @@
 
     .credit-badge {
       font-size: 0.7rem;
-      color: var(--muted-dim);
+      color: var(--muted);
     }
 
     .credit-badge a {
@@ -813,6 +819,26 @@
       font-size: 0.7rem;
       color: var(--muted-dim);
     }
+
+        .sources-search {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sources-search input {
+      width: 100%;
+      background: var(--bg-3);
+      border: 1px solid var(--border-mid);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text);
+      outline: none;
+    }
+    .sources-search input:focus { border-color: var(--gold); }
+    .sources-search input::placeholder { color: var(--muted-dim); }
+    .source-item.hidden { display: none; }
+    .source-group.all-hidden { display: none; }
   </style>
 </head>
 <body>
@@ -900,7 +926,7 @@
 <div class="disclaimer-overlay" id="disclaimerOverlay" style="display:none;">
   <div class="disclaimer-modal">
     <h3>Before you start</h3>
-    <p>KamloopsBot is an independent tool built by Digitize Okanagan. It is <strong>not an official City of Kamloops product</strong>, and Digitize Okanagan is not affiliated or partnered with the City.</p>
+    <p>KamloopsBot is an independent tool built by Digitize Okanagan. It is <strong>NOT an official City of Kamloops product</strong>, and Digitize Okanagan is not affiliated or partnered with the City.</p>
     <p>Answers are generated from real bylaw and provincial law text, but may contain errors or miss recent changes. It's your responsibility to confirm anything important directly with City of Kamloops staff before relying on it.</p>
     <button onclick="dismissDisclaimer()">I understand, continue</button>
   </div>
@@ -910,6 +936,9 @@
   <div class="sources-panel-header">
     <h3>Indexed Sources</h3>
     <button class="panel-close" onclick="toggleSourcesPanel(false)" aria-label="Close">✕</button>
+  </div>
+    <div class="sources-search">
+    <input type="text" id="sourcesSearch" placeholder="Search bylaws…" oninput="filterSources()">
   </div>
   <div class="sources-panel-logo">
     <img src="/assets/kamloops-logo-home.png" alt="City of Kamloops">
@@ -1302,6 +1331,19 @@
       body.innerHTML = '<p class="sources-loading">Could not load sources.</p>';
     }
   }
+
+    function filterSources() {
+    const query = document.getElementById('sourcesSearch').value.toLowerCase();
+    document.querySelectorAll('.source-group').forEach(group => {
+      let anyVisible = false;
+      group.querySelectorAll('.source-item').forEach(item => {
+        const matches = item.textContent.toLowerCase().includes(query);
+        item.classList.toggle('hidden', !matches);
+        if (matches) anyVisible = true;
+      });
+      group.classList.toggle('all-hidden', !anyVisible);
+    });
+  }
   
   function initParticles() {
       const canvas = document.getElementById('hero-canvas');
@@ -1357,7 +1399,7 @@
         }
       }
 
-      const count = window.innerWidth < 768 ? 80 : 280;
+      const count = window.innerWidth < 768 ? 30 : 100;
       for (let i = 0; i < count; i++) particles.push(new Particle());
 
       function drawConnections() {
