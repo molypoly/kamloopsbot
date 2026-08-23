@@ -78,10 +78,23 @@ def bc_now() -> datetime:
 
 # ── Setup ─────────────────────────────────────────────────────────────────────
 
+# Cached across the whole process instead of recreated on every call --
+# creating a fresh PersistentClient per request/question was wasteful,
+# and multiple clients touching the same ChromaDB path was also the
+# root cause of a real "instance of Chroma already exists with
+# different settings" crash found earlier. A single shared client
+# makes that entire class of bug structurally impossible, not just
+# avoided by convention.
+_chroma_client = None
+_collection = None
+
 def get_collection():
-    from embed import CHROMA_SETTINGS
-    client = chromadb.PersistentClient(path=str(DATA_DIR), settings=CHROMA_SETTINGS)
-    return client.get_collection(name=COLLECTION_NAME)
+    global _chroma_client, _collection
+    if _collection is None:
+        from embed import CHROMA_SETTINGS
+        _chroma_client = chromadb.PersistentClient(path=str(DATA_DIR), settings=CHROMA_SETTINGS)
+        _collection = _chroma_client.get_collection(name=COLLECTION_NAME)
+    return _collection
 
 
 def get_zoning_and_ocp_restrict_titles(collection) -> list[str]:
@@ -273,7 +286,6 @@ def rewrite_question(question: str, context: str = "", zone_hint: str = "") -> s
     response = claude_client.messages.create(
         model=REWRITE_MODEL,
         max_tokens=200,
-        temperature=0,
         messages=[{"role": "user", "content": content}]
     )
     rewritten = response.content[0].text.strip().strip('"')
