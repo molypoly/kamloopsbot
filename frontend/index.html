@@ -940,9 +940,13 @@
     input.focus();
   }
 
-  function scrollToBottom() {
+  function scrollToBottom(smooth = true) {
     const chat = document.getElementById('chat');
-    chat.scrollTop = chat.scrollHeight;
+    if (smooth) {
+      chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
+    } else {
+      chat.scrollTop = chat.scrollHeight;
+    }
   }
 
   function appendMessage(role, text) {
@@ -1038,7 +1042,42 @@
     scrollToBottom();
 
     let fullText = '';
+    let revealedLength = 0;
+    let streamEnded = false;
+    let finalHtml = null;
+    let revealTimer = null;
     let answerStarted = false;
+
+    // Reveals fullText a few characters at a time on a fixed interval,
+    // decoupling what's shown on screen from how bursty/uneven the
+    // actual network token arrival is -- gives a smooth, consistent
+    // typewriter feel regardless of backend timing.
+    function startReveal() {
+      if (revealTimer) return;
+      revealTimer = setInterval(() => {
+        if (revealedLength < fullText.length) {
+          revealedLength = Math.min(revealedLength + 2, fullText.length);
+          bubble.innerHTML = formatStreamText(fullText.slice(0, revealedLength)) + '<span class="typing-cursor">▋</span>';
+          scrollToBottom(false);
+        } else if (streamEnded) {
+          clearInterval(revealTimer);
+          revealTimer = null;
+          bubble.innerHTML = finalHtml;
+          statusLog.querySelectorAll('.status-line').forEach(el => el.classList.add('done'));
+          const toggle = document.createElement('button');
+          toggle.className = 'status-toggle';
+          toggle.textContent = '▸ How I found this';
+          toggle.onclick = () => {
+            const expanded = statusLog.style.display !== 'none';
+            statusLog.style.display = expanded ? 'none' : 'flex';
+            toggle.textContent = expanded ? '▸ How I found this' : '▾ How I found this';
+          };
+          msgBody.insertBefore(toggle, statusLog);
+          statusLog.style.display = 'none';
+          scrollToBottom();
+        }
+      }, 20);
+    }
 
     function addStatus(text) {
       statusLog.querySelectorAll('.status-line:not(.done)').forEach(el => el.classList.add('done'));
@@ -1097,25 +1136,14 @@
               bubble.style.display = '';
             }
             fullText += data.token;
-            bubble.innerHTML = formatStreamText(fullText) + '<span class="typing-cursor">▋</span>';
-            scrollToBottom();
+            startReveal();
 
           } else {
             const final = data.answer + (data.note || '');
             bubble.style.display = '';
-            bubble.innerHTML = formatText(final);
-            statusLog.querySelectorAll('.status-line').forEach(el => el.classList.add('done'));
-            const toggle = document.createElement('button');
-            toggle.className = 'status-toggle';
-            toggle.textContent = '▸ How I found this';
-            toggle.onclick = () => {
-              const expanded = statusLog.style.display !== 'none';
-              statusLog.style.display = expanded ? 'none' : 'flex';
-              toggle.textContent = expanded ? '▸ How I found this' : '▾ How I found this';
-            };
-            msgBody.insertBefore(toggle, statusLog);
-            statusLog.style.display = 'none';
-            scrollToBottom();
+            finalHtml = formatText(final);
+            streamEnded = true;
+            startReveal();
           }
         }
       }
