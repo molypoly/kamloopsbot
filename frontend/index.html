@@ -127,7 +127,7 @@
       height: 100vh;
       display: grid;
       grid-template-rows: auto 1fr auto;
-      max-width: 780px;
+      max-width: 960px;
       margin: 0 auto;
       padding: 0 20px;
     }
@@ -198,18 +198,24 @@
     }
 
     .icon-btn {
-      background: none;
+      background: var(--bg-3);
       border: 1px solid var(--border-mid);
       border-radius: 50%;
-      width: 36px;
-      height: 36px;
+      width: 42px;
+      height: 42px;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: var(--muted);
+      color: var(--text);
       cursor: none;
       flex-shrink: 0;
-      transition: color 0.15s, border-color 0.15s;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--on-accent);
     }
 
     .icon-btn:hover { color: var(--text); }
