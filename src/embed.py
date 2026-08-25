@@ -1,5 +1,5 @@
 """
-embed.py - Embedding & Vector Store for KamloopsBot
+embed.py - Embedding & Vector Store for AskKamloops
 Takes parsed chunks, embeds them via Cohere embed-english-v3.0,
 and stores everything in a local ChromaDB collection.
 """

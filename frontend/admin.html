@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>KamloopsBot Admin</title>
+<title>AskKamloops Admin</title>
 <link rel="icon" href="/assets/favicon.ico" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -173,7 +173,7 @@
 </style>
 </head>
 <body>
-  <h1>KamloopsBot Admin</h1>
+  <h1>AskKamloops Admin</h1>
   <div id="healthStatus" class="health-badge">
     <span class="health-dot"></span>
     <span class="health-text">Checking...</span>
@@ -183,7 +183,7 @@
   </div>
 
   <div class="admin-controls">
-    <a href="/" class="action-btn" style="text-decoration:none; display:inline-block;">← Back to KamloopsBot</a>
+    <a href="/" class="action-btn" style="text-decoration:none; display:inline-block;">← Back to AskKamloops</a>
     <button class="action-btn" onclick="restartService()">Restart Service</button>
     <span id="restartStatus"></span>
   </div>
@@ -399,13 +399,13 @@
         const res = await fetch('/health');
         if (res.ok) {
           dot.className = 'health-dot up';
-          text.textContent = 'KamloopsBot is running';
+          text.textContent = 'AskKamloops is running';
         } else {
           throw new Error('bad status');
         }
       } catch {
         dot.className = 'health-dot down';
-        text.textContent = 'KamloopsBot appears down';
+        text.textContent = 'AskKamloops appears down';
       }
     }
     checkHealth();
@@ -436,7 +436,7 @@
     loadErrors();
 
     async function restartService() {
-      if (!confirm('Restart KamloopsBot now? This will cause a few seconds of downtime for anyone currently using it.')) {
+      if (!confirm('Restart AskKamloops now? This will cause a few seconds of downtime for anyone currently using it.')) {
         return;
       }
       const btn = event.target;

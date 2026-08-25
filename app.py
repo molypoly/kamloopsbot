@@ -1,5 +1,5 @@
 """
-app.py - KamloopsBot Web Server
+app.py - AskKamloops Web Server
 FastAPI backend serving the chat UI and handling queries.
 
 Usage:
@@ -9,7 +9,7 @@ Adapted from KelownaBot's app.py. Real changes:
 - Title, collection name, admin URL slug (distinct from Kelowna's, so the
   two admin panels are never confusable if you're navigating both)
 - /sources: KelownaBot's version pulls acts/regulations from
-  parse_provincial.py, which doesn't exist for KamloopsBot yet -- the
+  parse_provincial.py, which doesn't exist for AskKamloops yet -- the
   provincial law layer hasn't actually been built out (it's architecturally
   reusable, but nobody's fetched/embedded any BC acts yet). Rather than
   crash with an ImportError on every call, this returns real municipal
@@ -27,7 +27,7 @@ Adapted from KelownaBot's app.py. Real changes:
   Kamloops bylaws happen to share the same fallback URL, so collapsing
   by URL would wrongly group them together).
 - Admin job buttons (update/backfill) still point at main.py and
-  debug/backfill_municipal.py, which don't exist for KamloopsBot yet --
+  debug/backfill_municipal.py, which don't exist for AskKamloops yet --
   left in place for structural parity with KelownaBot, but they won't
   do anything useful until scraper.py and those scripts get built.
 """
@@ -59,7 +59,7 @@ from pydantic import BaseModel
 from fastapi.staticfiles import StaticFiles
 import uvicorn
 
-app = FastAPI(title="KamloopsBot")
+app = FastAPI(title="AskKamloops")
 
 app.add_middleware(
     CORSMiddleware,
@@ -286,7 +286,7 @@ async def admin_stats(username: str = Depends(verify_admin)):
     except Exception:
         chunk_count = 0
 
-    # No scraper.py yet for KamloopsBot (deferred pending the CivicWeb
+    # No scraper.py yet for AskKamloops (deferred pending the CivicWeb
     # robots.txt question) -- this correctly shows "never" until it exists.
     log_file = DATA_DIR / "scraper_log.json"
     last_scrape = "never"
@@ -403,7 +403,7 @@ async def admin_test_query(req: AdminQueryRequest, username: str = Depends(verif
     return {"statuses": statuses, "answer": full_answer}
 
 # NOTE: main.py and debug/backfill_municipal.py don't exist yet for
-# KamloopsBot -- these buttons are left in place for structural parity
+# AskKamloops -- these buttons are left in place for structural parity
 # with KelownaBot's admin panel, but won't do anything useful until
 # scraper.py and those scripts get built.
 @app.post(f"{ADMIN_PREFIX}/api/jobs/update")

@@ -1,5 +1,5 @@
 """
-query.py - Query Pipeline for KamloopsBot
+query.py - Query Pipeline for AskKamloops
 Takes a natural language question, retrieves relevant bylaw chunks,
 and generates a cited answer using Claude (claude-sonnet-5) via the Anthropic API.
 Embeddings are generated using Cohere's embed-english-v3.0 model.
@@ -448,7 +448,7 @@ def build_prompt(question: str, chunks: list[dict], has_gis_data: bool = False) 
     else:
         gis_note = ""
 
-    prompt = f"""You are KamloopsBot, a friendly assistant that helps everyday Kamloops residents 
+    prompt = f"""You are AskKamloops, a friendly assistant that helps everyday Kamloops residents 
 understand city bylaws in plain, simple language.
 
 Answer the question below using ONLY the provided bylaw excerpts as your source.
@@ -840,7 +840,7 @@ if __name__ == "__main__":
     if args.question:
         query(args.question)
     else:
-        print("KamloopsBot - Bylaw Query System")
+        print("AskKamloops - Bylaw Query System")
         print("Type 'quit' to exit\n")
         history = []
         while True:

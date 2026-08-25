@@ -1,5 +1,5 @@
 """
-parse_provincial.py - Provincial Act Parser & Chunker for KamloopsBot
+parse_provincial.py - Provincial Act Parser & Chunker for AskKamloops
 Fetches BC statutes from the BC Laws CiviX XML API and splits them
 into sentence-aware chunks with metadata preserved for citations.
 
@@ -66,7 +66,7 @@ KNOWN_REGULATIONS = {
 def fetch_act_xml(document_path: str) -> str:
     """Fetch the full XML for a BC act by its exact, verified CiviX document path."""
     url = BASE_URL.format(doc_path=document_path)
-    resp = requests.get(url, headers={"User-Agent": "KamloopsBot research project - Digitize Okanagan"})
+    resp = requests.get(url, headers={"User-Agent": "AskKamloops research project - Digitize Okanagan"})
     resp.encoding = "utf-8"
     resp.raise_for_status()
     return resp.text

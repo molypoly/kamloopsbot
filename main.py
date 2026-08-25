@@ -1,5 +1,5 @@
 """
-main.py - KamloopsBot Entry Point
+main.py - AskKamloops Entry Point
 The single command you need to run this project.
 
 Usage:
@@ -10,7 +10,7 @@ Usage:
     python main.py --stats      # show database stats and exit
 
 Adapted from KelownaBot's main.py. Real change: scraper.py doesn't exist
-for KamloopsBot yet -- Kamloops' CivicWeb portal disallows automated
+for AskKamloops yet -- Kamloops' CivicWeb portal disallows automated
 access site-wide (robots.txt: "User-agent: * / Disallow: /"), so live
 municipal scraping is deliberately deferred pending a decision on how
 to handle that (e.g. reaching out to the City for sanctioned access).
@@ -119,7 +119,7 @@ def get_last_scrape_date() -> str:
 # ── Stats Display ─────────────────────────────────────────────────────────────
 
 def show_stats():
-    header("KamloopsBot : Database Stats")
+    header("AskKamloops : Database Stats")
 
     # Docs
     count = doc_count()
@@ -160,7 +160,7 @@ def run_scraper(force: bool = False) -> list[str]:
     """
     Download/update municipal bylaws. Returns list of updated filenames.
 
-    scraper.py doesn't exist for KamloopsBot yet -- Kamloops' CivicWeb
+    scraper.py doesn't exist for AskKamloops yet -- Kamloops' CivicWeb
     portal disallows automated access site-wide, so this is deliberately
     deferred. Fails with a clear message instead of crashing, so every
     caller (smart_startup, --setup, --update) can keep working around it.
@@ -168,7 +168,7 @@ def run_scraper(force: bool = False) -> list[str]:
     try:
         from scraper import check_and_update
     except ImportError:
-        warn("Municipal bylaw scraping isn't set up yet for KamloopsBot.")
+        warn("Municipal bylaw scraping isn't set up yet for AskKamloops.")
         info("Kamloops' CivicWeb portal disallows automated access (robots.txt).")
         info("For now, add/update PDFs manually in docs/, then run: python main.py --setup")
         return []
@@ -234,7 +234,7 @@ def run_query():
     """Start the interactive query loop."""
     from query import query
 
-    header("KamloopsBot : Ask Anything About Kamloops Bylaws")
+    header("AskKamloops : Ask Anything About Kamloops Bylaws")
     print("  Type your question and press Enter.")
     print("  Type 'quit' or 'exit' to stop.\n")
 
@@ -263,7 +263,7 @@ def smart_startup():
     Check the current state of the project and guide the user
     through whatever step is needed next.
     """
-    header("KamloopsBot")
+    header("AskKamloops")
 
     # ── Check API keys ────────────────────────────────────────────────────────
     from dotenv import load_dotenv
@@ -279,7 +279,7 @@ def smart_startup():
     if not docs_exist():
         warn(f"No bylaws found (docs/ is empty)")
         print()
-        info("Municipal scraping isn't set up yet for KamloopsBot (see module docstring).")
+        info("Municipal scraping isn't set up yet for AskKamloops (see module docstring).")
         print("  Add PDFs to the docs/ folder manually, then run again.\n")
         sys.exit(0)
     else:
@@ -325,7 +325,7 @@ def smart_startup():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="KamloopsBot — City of Kamloops Bylaw Assistant",
+        description="AskKamloops — City of Kamloops Bylaw Assistant",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -348,7 +348,7 @@ Examples:
         show_stats()
 
     elif args.setup:
-        header("KamloopsBot — Full Setup")
+        header("AskKamloops — Full Setup")
         step("Step 1/2: Checking for municipal bylaw downloads...")
         run_scraper(force=args.force)  # no-ops with a friendly message for now
         step("Step 2/2: Building vector database (docs/ + provincial law)...")
@@ -357,7 +357,7 @@ Examples:
         print()
 
     elif args.update:
-        header("KamloopsBot — Checking for Updates")
+        header("AskKamloops — Checking for Updates")
         updated = run_scraper(force=args.force)  # no-ops with a friendly message for now
         if updated:
             print()

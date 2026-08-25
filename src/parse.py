@@ -1,5 +1,5 @@
 """
-parse.py - PDF Parser & Chunker for KamloopsBot
+parse.py - PDF Parser & Chunker for AskKamloops
 Extracts text from bylaw PDFs and splits into chunks
 with metadata preserved for accurate citations.
 

@@ -11,20 +11,20 @@
       document.documentElement.setAttribute('data-theme', 'light');
     })();
   </script>
-  <title>KamloopsBot — City Bylaw Assistant</title>
-  <meta name="description" content="Ask KamloopsBot anything about bylaws in Canada's Tournament Capital — instant, cited answers on zoning, tenancy, traffic, and more.">
-  <link rel="canonical" href="https://kamloopsbot.digitizeokanagan.com">
+  <title>AskKamloops — City Bylaw Assistant</title>
+  <meta name="description" content="Ask AskKamloops anything about bylaws in Canada's Tournament Capital — instant, cited answers on zoning, tenancy, traffic, and more.">
+  <link rel="canonical" href="https://AskKamloops.digitizeokanagan.com">
 
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://kamloopsbot.digitizeokanagan.com">
-  <meta property="og:title" content="KamloopsBot — Kamloops Bylaw & BC Law Assistant">
+  <meta property="og:url" content="https://AskKamloops.digitizeokanagan.com">
+  <meta property="og:title" content="AskKamloops — Kamloops Bylaw & BC Law Assistant">
   <meta property="og:description" content="Instant, cited answers on bylaws in Canada's Tournament Capital. Free to try.">
-  <meta property="og:image" content="https://kamloopsbot.digitizeokanagan.com/assets/social-preview.png">
+  <meta property="og:image" content="https://AskKamloops.digitizeokanagan.com/assets/social-preview.png">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="KamloopsBot — Kamloops Bylaw & BC Law Assistant">
+  <meta name="twitter:title" content="AskKamloops — Kamloops Bylaw & BC Law Assistant">
   <meta name="twitter:description" content="Instant, cited answers on bylaws in Canada's Tournament Capital. Free to try.">
-  <meta name="twitter:image" content="https://kamloopsbot.digitizeokanagan.com/assets/social-preview.png">
+  <meta name="twitter:image" content="https://AskKamloops.digitizeokanagan.com/assets/social-preview.png">
 
   <meta name="theme-color" content="#b8862e">
 
@@ -32,8 +32,8 @@
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "KamloopsBot",
-    "url": "https://kamloopsbot.digitizeokanagan.com",
+    "name": "AskKamloops",
+    "url": "https://AskKamloops.digitizeokanagan.com",
     "description": "An AI assistant answering questions about City of Kamloops bylaws and BC provincial law.",
     "applicationCategory": "Legal Reference Tool",
     "isAccessibleForFree": true,
@@ -867,7 +867,7 @@
       <img class="header-do-icon" src="/assets/do-logo.png" alt="Digitize Okanagan">
     </div>
       <div class="header-text">
-        <h1>KamloopsBot</h1>
+        <h1>AskKamloops</h1>
         <p>CITY &amp; PROVINCIAL BYLAW ASSISTANT — UNOFFICIAL</p>
         <div class="top-notice">
           <span class="disclaimer">Not legal advice — confirm with City staff, 250-828-3311.</span>
@@ -932,7 +932,7 @@
 <div class="disclaimer-overlay" id="disclaimerOverlay" style="display:none;">
   <div class="disclaimer-modal">
     <h3>Before you start</h3>
-    <p>KamloopsBot is an independent tool built by Digitize Okanagan. It is <strong>NOT an official City of Kamloops product</strong>, and Digitize Okanagan is not affiliated or partnered with the City.</p>
+    <p>AskKamloops is an independent tool built by Digitize Okanagan. It is <strong>NOT an official City of Kamloops product</strong>, and Digitize Okanagan is not affiliated or partnered with the City.</p>
     <p>Answers are generated from real bylaw and provincial law text, but may contain errors or miss recent changes. It's your responsibility to confirm anything important directly with City of Kamloops staff before relying on it.</p>
     <button onclick="dismissDisclaimer()">I understand, continue</button>
   </div>
@@ -957,10 +957,10 @@
 
 <script>
   function getOrCreateSessionId() {
-    let id = localStorage.getItem('kamloopsbot-session-id');
+    let id = localStorage.getItem('AskKamloops-session-id');
     if (!id) {
       id = Math.random().toString(36).slice(2);
-      localStorage.setItem('kamloopsbot-session-id', id);
+      localStorage.setItem('AskKamloops-session-id', id);
     }
     return id;
   }
@@ -1014,7 +1014,7 @@
 
   function setTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('kamloopsbot-theme', theme);
+    localStorage.setItem('AskKamloops-theme', theme);
   }
 
   function toggleTheme() {
