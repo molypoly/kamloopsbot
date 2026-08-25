@@ -247,7 +247,7 @@
 
     async function loadStats() {
       try {
-        const res = await fetch('/km-admin-9597/api/stats');
+        const res = await fetch('/ak-admin-9597/api/stats');
         if (!res.ok) throw new Error(`Server returned ${res.status}`);
         const data = await res.json();
         document.getElementById('stats').innerHTML = `
@@ -271,7 +271,7 @@
 
     async function loadLogs() {
       try {
-        const res = await fetch('/km-admin-9597/api/logs');
+        const res = await fetch('/ak-admin-9597/api/logs');
         if (!res.ok) throw new Error(`Server returned ${res.status}`);
         const data = await res.json();
         allEntries = data.entries;
@@ -413,7 +413,7 @@
 
     async function loadErrors() {
       try {
-        const res = await fetch('/km-admin-9597/api/errors');
+        const res = await fetch('/ak-admin-9597/api/errors');
         const data = await res.json();
         const list = document.getElementById('errorList');
         if (!data.entries.length) {
@@ -444,7 +444,7 @@
       const status = document.getElementById('restartStatus');
       status.textContent = 'Restarting...';
       try {
-        await fetch('/km-admin-9597/api/restart', { method: 'POST' });
+        await fetch('/ak-admin-9597/api/restart', { method: 'POST' });
       } catch (err) {
         // the connection can drop mid-response as the process exits — expected, not a real failure
       }
@@ -459,7 +459,7 @@
       const resultDiv = document.getElementById('testQueryResult');
       resultDiv.innerHTML = '<p style="opacity:0.5;font-size:0.8rem;">Running...</p>';
       try {
-        const res = await fetch('/km-admin-9597/api/test-query', {
+        const res = await fetch('/ak-admin-9597/api/test-query', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ question })
@@ -480,7 +480,7 @@
 
     async function loadRateLimits() {
       try {
-        const res = await fetch('/km-admin-9597/api/rate-limit-stats');
+        const res = await fetch('/ak-admin-9597/api/rate-limit-stats');
         const data = await res.json();
         const list = document.getElementById('rateLimitList');
         if (!data.stats.length) {
@@ -505,7 +505,7 @@
     async function runJob(jobType) {
       const label = jobType === 'update' ? 'Check for Bylaw Updates' : 'Backfill New Documents';
       if (!confirm(`Run "${label}" now? This may take a few minutes and will keep running even if you close this page.`)) return;
-      const res = await fetch(`/km-admin-9597/api/jobs/${jobType}`, { method: 'POST' });
+      const res = await fetch(`/ak-admin-9597/api/jobs/${jobType}`, { method: 'POST' });
       const data = await res.json();
       const status = document.getElementById('jobStatus');
       if (data.error) {
@@ -523,7 +523,7 @@
     }
 
     async function pollJobStatus() {
-      const res = await fetch('/km-admin-9597/api/jobs/status');
+      const res = await fetch('/ak-admin-9597/api/jobs/status');
       const data = await res.json();
       document.getElementById('jobLog').textContent = data.log_tail;
       document.getElementById('jobStatus').textContent = data.running ? `Running: ${data.running}...` : 'No job currently running.';

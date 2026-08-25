@@ -5,31 +5,26 @@ FastAPI backend serving the chat UI and handling queries.
 Usage:
     uvicorn app:app --host 0.0.0.0 --port 8000
 
-Adapted from KelownaBot's app.py. Real changes:
-- Title, collection name, admin URL slug (distinct from Kelowna's, so the
-  two admin panels are never confusable if you're navigating both)
-- /sources: KelownaBot's version pulls acts/regulations from
-  parse_provincial.py, which doesn't exist for AskKamloops yet -- the
-  provincial law layer hasn't actually been built out (it's architecturally
-  reusable, but nobody's fetched/embedded any BC acts yet). Rather than
-  crash with an ImportError on every call, this returns real municipal
-  data and empty acts/regulations lists -- same response shape the
-  frontend expects, just waiting to be filled in later.
-- /sources' municipal list is built by querying the actual ChromaDB
-  collection for distinct doc_titles, not from BYLAW_URLS.items() like
-  Kelowna's version -- Kamloops' BYLAW_URLS only has 3 explicit entries
-  (everything else falls back to the generic Common Bylaws link inside
-  build_prompt), so iterating BYLAW_URLS directly would only ever list 3
-  bylaws out of 51 documents. Also groups the ~26 Zoning Bylaw division/
-  zone-code files and ~19 KAMPLAN section files under two collapsed
-  entries instead of listing each individually, since Kelowna's
-  "collapse by shared URL" trick doesn't apply here (many unrelated
-  Kamloops bylaws happen to share the same fallback URL, so collapsing
-  by URL would wrongly group them together).
-- Admin job buttons (update/backfill) still point at main.py and
-  debug/backfill_municipal.py, which don't exist for AskKamloops yet --
-  left in place for structural parity with KelownaBot, but they won't
-  do anything useful until scraper.py and those scripts get built.
+Notes on current state:
+- /sources: the provincial law layer (BC acts/regulations) is
+  architecturally supported but not yet built out for Kamloops -- no
+  acts have been fetched or embedded yet. Rather than error out, this
+  endpoint returns real municipal data with empty acts/regulations
+  lists, matching the response shape the frontend expects, until that
+  layer gets filled in.
+- /sources' municipal list is built by querying the ChromaDB collection
+  directly for distinct doc_titles, not from BYLAW_URLS.items() --
+  BYLAW_URLS only has 3 explicit entries (everything else falls back to
+  the generic Common Bylaws link inside build_prompt), so iterating it
+  directly would only ever surface 3 of 51 indexed documents. The
+  ~26 Zoning Bylaw division/zone-code files and ~19 KAMPLAN section
+  files are grouped under two collapsed entries instead of being listed
+  individually, since many unrelated Kamloops bylaws happen to share
+  the same fallback URL -- collapsing by URL would wrongly group them.
+- Admin job buttons (update/backfill) point at main.py and
+  debug/backfill_municipal.py, which don't exist yet -- left in place
+  for structural readiness, but they won't do anything useful until
+  scraper.py and those scripts are built.
 """
 
 import asyncio
@@ -73,7 +68,7 @@ app.mount("/assets", StaticFiles(directory=Path(__file__).parent / "frontend" / 
 # Distinct from Kelowna's /kb-admin-1217 -- deliberately a different slug
 # so there's no confusion between the two admin panels. Change this to
 # whatever you'd prefer; it's arbitrary either way.
-ADMIN_PREFIX = "/km-admin-9597"
+ADMIN_PREFIX = "/ak-admin-9597"
 
 security = HTTPBasic()
 
@@ -402,10 +397,10 @@ async def admin_test_query(req: AdminQueryRequest, username: str = Depends(verif
 
     return {"statuses": statuses, "answer": full_answer}
 
-# NOTE: main.py and debug/backfill_municipal.py don't exist yet for
-# AskKamloops -- these buttons are left in place for structural parity
-# with KelownaBot's admin panel, but won't do anything useful until
-# scraper.py and those scripts get built.
+# NOTE: Admin "update" job runs main.py --update, which is built and
+# functional. Admin "backfill" job targets debug/backfill_municipal.py,
+# which doesn't exist yet -- left in place for now, won't do anything
+# useful until that script gets built.
 @app.post(f"{ADMIN_PREFIX}/api/jobs/update")
 async def admin_job_update(username: str = Depends(verify_admin)):
     return launch_admin_job([sys.executable, "main.py", "--update"], "Check for bylaw updates")
