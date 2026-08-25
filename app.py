@@ -21,10 +21,8 @@ Notes on current state:
   files are grouped under two collapsed entries instead of being listed
   individually, since many unrelated Kamloops bylaws happen to share
   the same fallback URL -- collapsing by URL would wrongly group them.
-- Admin job buttons (update/backfill) point at main.py and
-  debug/backfill_municipal.py, which don't exist yet -- left in place
-  for structural readiness, but they won't do anything useful until
-  scraper.py and those scripts are built.
+- Admin "update" and "backfill" jobs both run main.py (--update and
+  --backfill respectively); both are fully functional.
 """
 
 import asyncio
@@ -397,17 +395,14 @@ async def admin_test_query(req: AdminQueryRequest, username: str = Depends(verif
 
     return {"statuses": statuses, "answer": full_answer}
 
-# NOTE: Admin "update" job runs main.py --update, which is built and
-# functional. Admin "backfill" job targets debug/backfill_municipal.py,
-# which doesn't exist yet -- left in place for now, won't do anything
-# useful until that script gets built.
+# Both admin jobs run main.py directly and are fully functional.
 @app.post(f"{ADMIN_PREFIX}/api/jobs/update")
 async def admin_job_update(username: str = Depends(verify_admin)):
     return launch_admin_job([sys.executable, "main.py", "--update"], "Check for bylaw updates")
 
 @app.post(f"{ADMIN_PREFIX}/api/jobs/backfill")
 async def admin_job_backfill(username: str = Depends(verify_admin)):
-    return launch_admin_job([sys.executable, "debug/backfill_municipal.py"], "Backfill new documents")
+    return launch_admin_job([sys.executable, "main.py", "--backfill"], "Backfill new documents")
 
 if __name__ == "__main__":
     uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=False)

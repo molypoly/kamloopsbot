@@ -39,18 +39,19 @@ def extract_bylaw_number(filename: str) -> str:
     return match.group(1) if match else "unknown"
 
 
+NUMBER_WORDS = r"(?:ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|ELEVEN|TWELVE|THIRTEEN|FOURTEEN|FIFTEEN|SIXTEEN|SEVENTEEN|EIGHTEEN|NINETEEN|TWENTY)"
+
 def looks_like_section(line: str) -> bool:
     line = line.strip()
     if re.match(r"^\d+(\.\d+)+", line):
         return True
-    if re.match(r"^(PART|SECTION|DIVISION)\s+\d+", line, re.IGNORECASE):
+    if re.match(rf"^(PART|SECTION|DIVISION)\s+(\d+|{NUMBER_WORDS})\b", line, re.IGNORECASE):
         return True
     if re.match(r"^(Schedule|Appendix)\s+[A-Z]", line, re.IGNORECASE):
         return True
     # Zone codes like "RU1 —" or "UC2 —"
     if re.match(r"^[A-Z]{1,2}\d{1,2}[A-Z]?\s*[–\-—]", line):
         return True
-
     # ALL CAPS section titles — require at least 2 words to avoid false matches
     if re.match(r"^[A-Z][A-Z\s]{4,40}$", line) and len(line.split()) >= 2:
         return True
@@ -143,6 +144,8 @@ def _run_pdftotext(pdf_path: Path) -> str:
         [PDFTOTEXT_BIN, str(pdf_path), "-"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=True,
     )
     return result.stdout

@@ -341,6 +341,7 @@ Examples:
     parser.add_argument("--update", action="store_true", help="Check for bylaw updates only")
     parser.add_argument("--stats",  action="store_true", help="Show database stats and exit")
     parser.add_argument("--force",  action="store_true", help="Force re-download all bylaws (use with --setup or --update)")
+    parser.add_argument("--backfill", action="store_true", help="Embed any new PDFs in docs/ without wiping existing data")
 
     args = parser.parse_args()
 
@@ -371,6 +372,13 @@ Examples:
             ok("Database is up to date.")
         else:
             ok("Provincial law is current. (Municipal update-checking isn't set up yet.)")
+        print()
+
+    elif args.backfill:
+        header("AskKamloops — Backfill New Documents")
+        step("Embedding any new PDFs found in docs/...")
+        run_embed(reset=False)
+        ok("Backfill complete.")
         print()
 
     elif args.ask:
