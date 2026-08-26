@@ -227,17 +227,21 @@ async def sources():
         else:
             municipal.append({"name": title, "url": BYLAW_URLS.get(title, FALLBACK_BYLAW_URL)})
 
-    # Derive citation URLs directly from parse_provincial.py's own
-    # confirmed-correct document IDs (the same ones that successfully
-    # fetch real XML content) instead of maintaining a second, separate
-    # URL list -- that second list had drifted out of sync with the
-    # real IDs, which is exactly why these links were broken.
-    # BC Laws' URL structure has proven unreliable to guess correctly
-    # (confirmed inconsistent patterns across different documents) --
-    # falling back to the general site rather than a possibly-broken
-    # specific document link, until real links are gathered manually.
-    acts = [{"name": n, "url": "https://www.bclaws.gov.bc.ca"} for n in KNOWN_ACTS]
-    regulations = [{"name": n, "url": "https://www.bclaws.gov.bc.ca"} for n in KNOWN_REGULATIONS]
+    # Same URLs confirmed working on KelownaBot, since BC provincial law
+    # applies identically across every municipality -- these are the
+    # correct, real BC Laws links for each document.
+    act_urls = {
+        "Motor Vehicle Act": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/96318_01",
+        "Residential Tenancy Act": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/02078_01",
+        "Strata Property Act": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/98043_01",
+        "Manufactured Home Park Tenancy Act": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/02077_01",
+    }
+    acts = [{"name": n, "url": act_urls.get(n, "https://www.bclaws.gov.bc.ca")} for n in KNOWN_ACTS]
+
+    reg_urls = {
+        "Motor Vehicle Act Regulations": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/26_58_01",
+    }
+    regulations = [{"name": n, "url": reg_urls.get(n, "https://www.bclaws.gov.bc.ca")} for n in KNOWN_REGULATIONS]
 
     return {"municipal": municipal, "acts": acts, "regulations": regulations}
 
